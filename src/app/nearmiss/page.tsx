@@ -286,6 +286,7 @@ function NearMissContent() {
 
   return (
     <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+      <div className={reportView ? "no-print" : undefined}>
       <div className="page-header">
         <div>
           <h1>Track &amp; Trace Near-Miss Bulanan ({year})</h1>
@@ -714,10 +715,13 @@ function NearMissContent() {
                 Belum ada laporan Near-Miss yang sesuai filter pada tahun {year}.
               </div>
             ) : (
-              <div style={{ position: "relative" }}>
-                <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+              <div className="nm-vtimeline">
+                {/* CONTINUOUS VERTICAL CENTER SPINE */}
+                <div className="nm-vtimeline-spine" aria-hidden="true" />
+                <div className="nm-vtimeline-rows">
                   {activeBuckets.map((b, idx) => {
                     const isOdd = idx % 2 === 0;
+                    const nodeCol = b.constraints > 0 ? "#E11D48" : b.pct === 100 ? "#10B981" : "#2563EB";
                     const milestoneCard = (
                       <div
                         style={{
@@ -778,7 +782,7 @@ function NearMissContent() {
                         style={{
                           borderRadius: 14,
                           padding: 16,
-                          border: "2px solid rgba(37,99,235,0.5)",
+                          border: "2px solid rgba(56,189,248,0.42)",
                           background: "var(--bg-subtle)",
                           display: "flex",
                           flexDirection: "column",
@@ -786,7 +790,7 @@ function NearMissContent() {
                         }}
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                          <strong style={{ fontSize: 13, color: "#0284C7" }}>PERIODE RAPAT: {b.mName.toUpperCase()} {year}</strong>
+                          <strong style={{ fontSize: 13, color: "var(--info)" }}>PERIODE RAPAT: {b.mName.toUpperCase()} {year}</strong>
                           <strong className="mono" style={{ fontSize: 13, color: b.pct === 100 ? "#10B981" : "#F59E0B" }}>
                             {b.pct}% Tuntas
                           </strong>
@@ -823,39 +827,22 @@ function NearMissContent() {
                     );
 
                     return (
-                      <div
-                        key={b.mNum}
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "1fr 64px 1fr",
-                          gap: 16,
-                          alignItems: "center",
-                          paddingBottom: 20,
-                          borderBottom: "1px solid rgba(37,99,235,0.28)",
-                        }}
-                      >
-                        <div>{isOdd ? milestoneCard : statsCard}</div>
-                        <div style={{ display: "flex", justifyContent: "center" }}>
+                      <div key={b.mNum} className="nm-vtimeline-row">
+                        <div className="nm-vtimeline-col">{isOdd ? milestoneCard : statsCard}</div>
+                        <div className="nm-vtimeline-center">
+                          <span className="nm-vtimeline-arm" aria-hidden="true" />
                           <div
-                            className="mono"
+                            className="mono nm-vtimeline-dot"
                             style={{
-                              width: 44,
-                              height: 44,
-                              borderRadius: "50%",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              fontWeight: 900,
-                              fontSize: 16,
-                              color: "#FFFFFF",
-                              background: b.constraints > 0 ? "#E11D48" : b.pct === 100 ? "#10B981" : "#2563EB",
-                              boxShadow: "0 4px 12px rgba(37,99,235,0.35)",
+                              background: nodeCol,
+                              boxShadow: `0 4px 14px ${b.constraints > 0 ? "rgba(225,29,72,0.4)" : b.pct === 100 ? "rgba(16,185,129,0.4)" : "rgba(37,99,235,0.42)"}`,
                             }}
                           >
                             {idx + 1}
                           </div>
+                          <span className="nm-vtimeline-arm nm-vtimeline-arm-right" aria-hidden="true" />
                         </div>
-                        <div>{isOdd ? statsCard : milestoneCard}</div>
+                        <div className="nm-vtimeline-col">{isOdd ? statsCard : milestoneCard}</div>
                       </div>
                     );
                   })}
@@ -1299,10 +1286,12 @@ function NearMissContent() {
           </div>
         </div>
       )}
+      </div>
 
       {/* OFFICIAL PRINTABLE PT IKT TBK REPORT MODAL */}
       {reportView && (
         <div
+          className="nm-print-report-backdrop"
           onClick={(e) => {
             if (e.target === e.currentTarget) setReportView(null);
           }}
@@ -1317,7 +1306,10 @@ function NearMissContent() {
             padding: 16,
           }}
         >
-          <div style={{ background: "#fff", color: "#0f172a", borderRadius: 16, width: "100%", maxWidth: 880, maxHeight: "92vh", overflowY: "auto", padding: 28 }}>
+          <div
+            className="nm-print-report-sheet"
+            style={{ background: "#fff", color: "#0f172a", borderRadius: 16, width: "100%", maxWidth: 880, maxHeight: "92vh", overflowY: "auto", padding: 28 }}
+          >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "2px solid #0f172a", paddingBottom: 14, marginBottom: 16 }}>
               <div>
                 <div style={{ fontSize: 12, fontWeight: 800, color: "#1d4ed8", letterSpacing: 1 }}>PT INDONESIA KENDARAAN TERMINAL Tbk (IPCC)</div>
@@ -1353,28 +1345,30 @@ function NearMissContent() {
               <div><strong>4. Kendala Tindak Lanjut:</strong> {reportView.constraint_note?.trim() ? <span style={{ color: "#be123c", fontWeight: 700 }}>{reportView.constraint_note}</span> : "Tidak ada kendala (berjalan lancar)."}</div>
             </div>
 
-            <table className="data-table" style={{ marginBottom: 20 }}>
-              <thead>
-                <tr>
-                  <th>Waktu</th>
-                  <th>Pelaksana / Unit</th>
-                  <th>Status</th>
-                  <th>Uraian Progres</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(reportView.timeline || []).map((ev, i) => (
-                  <tr key={i}>
-                    <td className="mono">{ev.dt}</td>
-                    <td>{ev.actor}</td>
-                    <td><strong>{ev.status}</strong></td>
-                    <td>{ev.note}</td>
+            <div className="table-wrap" style={{ marginBottom: 20 }}>
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th style={{ background: "#f1f5f9", color: "#0f172a" }}>Waktu</th>
+                    <th style={{ background: "#f1f5f9", color: "#0f172a" }}>Pelaksana / Unit</th>
+                    <th style={{ background: "#f1f5f9", color: "#0f172a" }}>Status</th>
+                    <th style={{ background: "#f1f5f9", color: "#0f172a" }}>Uraian Progres</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {(reportView.timeline || []).map((ev, i) => (
+                    <tr key={i}>
+                      <td className="mono" style={{ color: "#0f172a" }}>{ev.dt}</td>
+                      <td style={{ color: "#0f172a" }}>{ev.actor}</td>
+                      <td style={{ color: "#0f172a" }}><strong>{ev.status}</strong></td>
+                      <td style={{ color: "#0f172a", whiteSpace: "normal" }}>{ev.note}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, textAlign: "center", fontSize: 12.5, paddingTop: 20 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, textAlign: "center", fontSize: 12.5, paddingTop: 20, breakInside: "avoid" }}>
               <div><div>Dilaporkan Oleh,</div><div style={{ height: 54 }} /><div style={{ borderTop: "1px solid #94a3b8", paddingTop: 6, fontWeight: 700 }}>{reportView.found_by || "Port Captain / Pelayaran"}</div></div>
               <div><div>Ditindaklanjuti Oleh,</div><div style={{ height: 54 }} /><div style={{ borderTop: "1px solid #94a3b8", paddingTop: 6, fontWeight: 700 }}>{reportView.ikt_pic || "PIC HSSE PT IKT Tbk"}</div></div>
               <div><div>Diverifikasi &amp; Disetujui,</div><div style={{ height: 54 }} /><div style={{ borderTop: "1px solid #94a3b8", paddingTop: 6, fontWeight: 700 }}>Manager Operasi &amp; RENDAL PT IKT Tbk</div></div>

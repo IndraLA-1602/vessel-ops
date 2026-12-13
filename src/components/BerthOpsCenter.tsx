@@ -41,33 +41,9 @@ export default function BerthOpsCenter({
   const nmRate = nearMisses.length ? Math.round((nmClosed / nearMisses.length) * 100) : 100;
 
   return (
-    <section
-      style={{
-        borderRadius: 16,
-        overflow: "hidden",
-        marginBottom: 18,
-        background: "linear-gradient(135deg,#07112B 0%,#0E234D 54%,#0A355C 100%)",
-        border: "1px solid var(--border)",
-        color: "#FFFFFF",
-        boxShadow: "0 16px 36px -14px rgba(15,23,42,0.45)",
-      }}
-    >
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))",
-          alignItems: "stretch",
-        }}
-      >
-        <div
-          style={{
-            padding: "22px 24px",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-            gap: 16,
-          }}
-        >
+    <section className="berth-banner-card">
+      <div className="berth-banner-grid">
+        <div className="berth-banner-info">
           <div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
               <span
@@ -105,7 +81,7 @@ export default function BerthOpsCenter({
             </p>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10 }}>
+          <div className="berth-banner-stats">
             <div style={{ padding: "10px 12px", borderRadius: 10, background: "rgba(15,23,42,0.48)", border: "1px solid rgba(255,255,255,0.1)" }}>
               <div style={{ fontSize: 11.5, color: "#94A3B8" }}>Ketepatan Sandar</div>
               <div className="mono" style={{ fontSize: 15, fontWeight: 900, color: "#38BDF8", marginTop: 2 }}>{onSchPct}%</div>
@@ -149,7 +125,7 @@ export default function BerthOpsCenter({
           </div>
         </div>
 
-        <div style={{ minHeight: 240, borderLeft: "1px solid rgba(255,255,255,0.1)" }}>
+        <div className="berth-banner-media">
           <AnimatedMaritimeBanner uid="dash" />
         </div>
       </div>
