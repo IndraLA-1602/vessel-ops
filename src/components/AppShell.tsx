@@ -269,25 +269,12 @@ export default function AppShell({
               padding: "16px 14px 14px",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <div
-                style={{
-                  flex: 1,
-                  background: "#FFFFFF",
-                  borderRadius: 12,
-                  padding: "8px 12px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  boxShadow: "0 6px 16px rgba(0, 0, 0, 0.28)",
-                }}
-              >
-                <img
-                  src="/images/pelindo-ipcc-logo.png"
-                  alt="Pelindo Multi Terminal — IPCC Terminal Kendaraan"
-                  style={{ height: 34, width: "auto", maxWidth: "100%", objectFit: "contain", display: "block" }}
-                />
-              </div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "4px 4px 2px" }}>
+              <img
+                src="/images/pelindo-white-logo.png"
+                alt="Pelindo — Sinergi Lokaseva Multi Terminal Indonesia"
+                style={{ height: 36, width: "auto", maxWidth: "100%", objectFit: "contain", display: "block" }}
+              />
               {sidebarOpen && (
                 <button className="btn-ghost" onClick={() => setSidebarOpen(false)} aria-label="Tutup menu">
                   <X size={18} />

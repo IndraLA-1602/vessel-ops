@@ -56,11 +56,11 @@ export default function LoginView({
       <div className="login-content-grid">
         {/* Left: Clean Corporate Identity & Brief Info */}
         <section className="login-welcome">
-          <div className="login-logo-pill">
+          <div>
             <img
-              src="/images/pelindo-ipcc-logo.png"
-              alt="Pelindo Multi Terminal — IPCC Terminal Kendaraan"
-              style={{ height: 38, width: "auto", objectFit: "contain", display: "block" }}
+              src="/images/pelindo-white-logo.png"
+              alt="Pelindo — Sinergi Lokaseva Multi Terminal Indonesia"
+              style={{ height: 48, width: "auto", maxWidth: 260, objectFit: "contain", display: "block" }}
             />
           </div>
 
