@@ -1,6 +1,27 @@
+import fs from "fs";
+import path from "path";
 import PptxGenJS from "pptxgenjs";
 import { buildMonthlyReport } from "./reports";
 import { MAJOR_LINE_GROUPS, MONTH_NAMES_ID, VesselCallWithKPI } from "./types";
+
+let cachedDefaultPelindoLogo: string | null | undefined;
+function getDefaultPelindoLogoData(): string | undefined {
+  if (cachedDefaultPelindoLogo !== undefined) {
+    return cachedDefaultPelindoLogo || undefined;
+  }
+  try {
+    const p = path.join(process.cwd(), "public", "images", "pelindo-ipcc-logo.png");
+    if (fs.existsSync(p)) {
+      const b64 = fs.readFileSync(p).toString("base64");
+      cachedDefaultPelindoLogo = `data:image/png;base64,${b64}`;
+      return cachedDefaultPelindoLogo;
+    }
+  } catch {
+    // ignore fallback to text
+  }
+  cachedDefaultPelindoLogo = null;
+  return undefined;
+}
 
 export interface PptxExportOptions {
   year: number;
@@ -213,7 +234,8 @@ function addSlideFrame(
     line: { color: "CBD5E1", pt: 0.75 },
   });
 
-  const hasDual = Boolean(opts.logoDanantaraData || opts.logoPelindoData);
+  const pelindoLogo = opts.logoPelindoData || getDefaultPelindoLogoData();
+  const hasDual = Boolean(opts.logoDanantaraData || pelindoLogo);
   if (hasDual) {
     if (opts.logoDanantaraData) {
       slide.addImage({
@@ -245,9 +267,9 @@ function addSlideFrame(
       fill: { color: "CBD5E1" },
       line: { color: "CBD5E1" },
     });
-    if (opts.logoPelindoData) {
+    if (pelindoLogo) {
       slide.addImage({
-        data: opts.logoPelindoData,
+        data: pelindoLogo,
         x: 10.88,
         y: 0.14,
         w: 2.25,
@@ -474,7 +496,7 @@ export async function generatePerformancePptxBuffer(
     fontFace: "Calibri",
   });
 
-  // Bar Chart on dark panel
+  // Bar Chart on dark panel with selected shipping line bar highlighted green + aligned VESSEL CALLS row
   s2.addShape(pptx.ShapeType.rect, {
     x: 7.75,
     y: 1.9,
@@ -483,36 +505,70 @@ export async function generatePerformancePptxBuffer(
     fill: { color: C.darkChart },
     line: { color: "475569", pt: 1 },
   });
+  const s2Labels = report.pelayaran.map((p) => p.group.replace(" LINE", ""));
+  const s2OtherVals = report.pelayaran.map((p) =>
+    p.group.toUpperCase() === lineGroup ? 0 : p.totals.count
+  );
+  const s2SelectedVals = report.pelayaran.map((p) =>
+    p.group.toUpperCase() === lineGroup ? p.totals.count : 0
+  );
   s2.addChart(
     pptx.ChartType.bar,
     [
-      {
-        name: "VESSEL CALLS",
-        labels: report.pelayaran.map((p) => p.group),
-        values: report.pelayaran.map((p) => p.totals.count),
-      },
+      { name: "OTHERS", labels: s2Labels, values: s2OtherVals },
+      { name: lineGroup, labels: s2Labels, values: s2SelectedVals },
     ],
     {
-      x: 7.85,
-      y: 2.0,
-      w: 5.0,
-      h: 3.45,
+      x: 7.82,
+      y: 1.96,
+      w: 5.06,
+      h: 2.95,
       barDir: "col",
+      barGrouping: "stacked",
       showTitle: true,
       title: "VESSEL ACTIVITY",
       titleColor: C.white,
       titleFontSize: 13,
-      chartColors: [C.yellowBar],
+      chartColors: [C.yellowBar, C.greenHi],
       dataLabelColor: C.white,
       showValue: true,
       catAxisLabelColor: C.white,
-      catAxisLabelFontSize: 9,
+      catAxisLabelFontSize: 8.5,
       valAxisLabelColor: C.white,
       valAxisHidden: true,
       showLegend: false,
       plotArea: { fill: { color: C.darkChart } },
     }
   );
+  const s2ChartRow: PptxGenJS.TableRow = [
+    {
+      text: "VESSEL CALLS",
+      options: { bold: true, color: C.yellowBar, fill: { color: "1E2026" }, fontSize: 7.5, align: "left" },
+    },
+    ...report.pelayaran.map((p) => {
+      const isTarget = p.group.toUpperCase() === lineGroup;
+      return {
+        text: p.totals.count > 0 ? String(p.totals.count) : "-",
+        options: {
+          bold: true,
+          color: isTarget ? "0F172A" : C.white,
+          fill: { color: isTarget ? C.greenHi : "1E2026" },
+          fontSize: 8.5,
+          align: "center" as const,
+        },
+      };
+    }),
+  ];
+  const lineColW = 3.8 / Math.max(1, report.pelayaran.length);
+  s2.addTable([s2ChartRow], {
+    x: 7.85,
+    y: 5.0,
+    w: 5.0,
+    colW: [1.2, ...report.pelayaran.map(() => lineColW)],
+    rowH: 0.42,
+    border: { type: "solid", pt: 0.75, color: "475569" },
+    fontFace: "Calibri",
+  });
 
   const borPct = Math.round(report.summary_totals.total_bor * 100);
   s2.addShape(pptx.ShapeType.roundRect, {
@@ -770,37 +826,49 @@ export async function generatePerformancePptxBuffer(
 
   s5.addShape(pptx.ShapeType.rect, {
     x: 9.0,
-    y: 2.4,
+    y: 2.35,
     w: 3.95,
-    h: 2.45,
-    fill: { color: "000000" },
-    line: { color: C.bluePill, pt: 2 },
+    h: 2.6,
+    fill: { color: "0B0C0E" },
+    line: { color: C.bluePill, pt: 2.2 },
   });
+  const s5Cats = ["LEBIH CEPAT", "ON SCHEDULE", "DELAY ETA"];
   s5.addChart(
     pptx.ChartType.bar,
     [
-      {
-        name: "KETEPATAN JADWAL SANDAR KAPAL",
-        labels: ["LEBIH CEPAT", "ON SCHEDULE", "DELAY ETA"],
-        values: [lcCnt, osCnt, dlCnt],
-      },
+      { name: "LEBIH CEPAT", labels: s5Cats, values: [lcCnt, 0, 0] },
+      { name: "ON SCHEDULE", labels: s5Cats, values: [0, osCnt, 0] },
+      { name: "DELAY ETA", labels: s5Cats, values: [0, 0, dlCnt] },
     ],
     {
       x: 9.08,
-      y: 2.48,
+      y: 2.42,
       w: 3.8,
-      h: 2.3,
+      h: 2.35,
       barDir: "col",
-      chartColors: [C.greenHi],
+      barGrouping: "stacked",
+      showTitle: true,
+      title: "KETEPATAN JADWAL SANDAR KAPAL",
+      titleColor: C.white,
+      titleFontSize: 10,
+      chartColors: ["38BDF8", "16E028", "FF0000"],
       showValue: true,
       dataLabelColor: C.white,
       catAxisLabelColor: C.white,
       catAxisLabelFontSize: 8.5,
       valAxisHidden: true,
       showLegend: false,
-      plotArea: { fill: { color: "000000" } },
+      plotArea: { fill: { color: "0B0C0E" } },
     }
   );
+  s5.addShape(pptx.ShapeType.rect, {
+    x: 9.0,
+    y: 4.82,
+    w: 3.95,
+    h: 0.13,
+    fill: { color: C.bluePill },
+    line: { color: C.bluePill },
+  });
 
   const delayedList = lineVessels.filter((v) => v.status_sandar.includes("DELAY"));
   const autoNotes5 =
@@ -880,7 +948,7 @@ export async function generatePerformancePptxBuffer(
     border: { type: "solid", pt: 1, color: C.bluePill },
   });
 
-  // Doughnut Market Share Chart
+  // Doughnut Market Share Chart + Red/Green Legend Pills (matching PDF Slide 6)
   s6.addChart(
     pptx.ChartType.doughnut,
     [
@@ -892,19 +960,57 @@ export async function generatePerformancePptxBuffer(
     ],
     {
       x: 9.3,
-      y: 2.0,
+      y: 1.85,
       w: 3.6,
-      h: 3.3,
+      h: 3.05,
       holeSize: 48,
-      chartColors: [C.greenHi, "FF0000"],
+      chartColors: [C.greenHi, "EF0E1E"],
       showPercent: true,
       dataLabelColor: C.white,
       dataLabelFontSize: 12,
-      legendPos: "b",
-      legendFontSize: 11,
-      legendColor: "0F172A",
+      showLegend: false,
     }
   );
+  s6.addShape(pptx.ShapeType.roundRect, {
+    x: 9.45,
+    y: 5.0,
+    w: 1.55,
+    h: 0.36,
+    rectRadius: 0.08,
+    fill: { color: "EF0E1E" },
+    line: { color: "EF0E1E" },
+  });
+  s6.addText("OTHERS", {
+    x: 9.45,
+    y: 5.0,
+    w: 1.55,
+    h: 0.36,
+    fontSize: 10.5,
+    bold: true,
+    color: C.white,
+    align: "center",
+    valign: "middle",
+  });
+  s6.addShape(pptx.ShapeType.roundRect, {
+    x: 11.15,
+    y: 5.0,
+    w: 1.65,
+    h: 0.36,
+    rectRadius: 0.08,
+    fill: { color: C.greenHi },
+    line: { color: C.greenHi },
+  });
+  s6.addText(lineGroup, {
+    x: 11.15,
+    y: 5.0,
+    w: 1.65,
+    h: 0.36,
+    fontSize: 10.5,
+    bold: true,
+    color: "0F172A",
+    align: "center",
+    valign: "middle",
+  });
 
   const noteLines6 = [`1. Produksi di Bulan ${monthLabel} ${opts.year} mencapai ${sharePct}% dibandingkan Pelayaran lainnya;`];
   if (opts.prevYearTotal && opts.prevYearTotal > 0) {
@@ -1035,6 +1141,9 @@ export async function generatePerformancePptxBuffer(
         legendPos: "r",
         legendColor: C.white,
         legendFontSize: 8,
+        lineDataSymbol: "circle",
+        lineDataSymbolSize: 6,
+        lineSize: 2.5,
         plotArea: { fill: { color: C.darkChart } },
       }
     );
@@ -1061,6 +1170,9 @@ export async function generatePerformancePptxBuffer(
         legendPos: "r",
         legendColor: C.white,
         legendFontSize: 8,
+        lineDataSymbol: "circle",
+        lineDataSymbolSize: 6,
+        lineSize: 2.5,
         plotArea: { fill: { color: C.darkChart } },
       }
     );
@@ -1114,6 +1226,9 @@ export async function generatePerformancePptxBuffer(
       valAxisLabelColor: "1E293B",
       legendPos: "b",
       legendFontSize: 9,
+      lineDataSymbol: "circle",
+      lineDataSymbolSize: 5,
+      lineSize: 2.2,
       plotArea: { fill: { color: C.yorYellow } },
     }
   );
@@ -1148,11 +1263,14 @@ export async function generatePerformancePptxBuffer(
       valAxisLabelColor: "1E293B",
       legendPos: "b",
       legendFontSize: 9,
+      lineDataSymbol: "circle",
+      lineDataSymbolSize: 5,
+      lineSize: 2.2,
       plotArea: { fill: { color: C.yorOrange } },
     }
   );
 
-  // Right callout boxes
+  // Right callout boxes + blue horizontal connector bar
   s8.addShape(pptx.ShapeType.rect, {
     x: 11.65,
     y: 1.45,
@@ -1174,6 +1292,14 @@ export async function generatePerformancePptxBuffer(
     valign: "middle",
   });
 
+  s8.addShape(pptx.ShapeType.rect, {
+    x: 11.35,
+    y: 4.28,
+    w: 0.3,
+    h: 0.06,
+    fill: { color: C.bluePill },
+    line: { color: C.bluePill },
+  });
   s8.addShape(pptx.ShapeType.roundRect, {
     x: 11.65,
     y: 3.7,
@@ -1199,7 +1325,7 @@ export async function generatePerformancePptxBuffer(
     y: 6.05,
     w: 1.4,
     h: 1.15,
-    fill: { color: C.yorYellow },
+    fill: { color: C.yorOrange },
     line: { color: C.bluePill, pt: 2.5 },
   });
   s8.addText(`Planning =\n${fmtInt(opts.yorPredPlan ?? 34641)}`, {
@@ -1309,6 +1435,14 @@ export async function generatePerformancePptxBuffer(
     rectRadius: 0.25,
     fill: { color: C.closingPanelHex, transparency: 15 },
     line: { color: C.closingPanelHex, transparency: 100 },
+  });
+  s10.addShape(pptx.ShapeType.ellipse, {
+    x: 0.58,
+    y: 5.38,
+    w: 0.8,
+    h: 0.8,
+    fill: { color: C.white },
+    line: { color: C.white },
   });
   s10.addText(opts.closingText?.trim() || "THANK YOU...", {
     x: 1.85,

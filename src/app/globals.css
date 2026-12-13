@@ -1410,7 +1410,7 @@ textarea {
 /* Contextual PPT Studio Layout */
 .ppt-studio-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.95fr) minmax(0, 0.92fr);
   gap: 18px;
   align-items: start;
 }
@@ -1457,15 +1457,23 @@ select option {
   border-color: var(--accent);
 }
 .slide-canvas-preview {
+  position: relative;
   border-radius: 14px;
-  padding: 18px;
+  padding: 16px 18px 14px;
   background: linear-gradient(135deg, #3aaee0 0%, #7fe5f7 100%);
   border: 1px solid var(--border);
-  min-height: 360px;
-  overflow-x: auto;
+  min-height: 455px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
 }
+.slide-canvas-preview .data-table th,
 .slide-canvas-preview .data-table td {
-  border-color: #e2e8f0;
+  padding: 5px 8px;
+  font-size: 11px;
+  border-color: #cbd5e1;
 }
 .slide-canvas-preview .data-table tbody tr:hover td {
   background: rgba(14, 165, 233, 0.08);
@@ -1637,3 +1645,216 @@ select option {
   transform-origin: center;
   animation: nxPingRing 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
 }
+
+/* ============================================================================
+   NOTULENSI RAPAT — RAK ARSIP MAP BULANAN (INTERACTIVE ARCHIVE FOLDERS)
+   ============================================================================ */
+.archive-shelf-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(285px, 1fr));
+  gap: 24px 22px;
+  padding: 6px 2px 12px;
+}
+
+.archive-folder-card {
+  position: relative;
+  padding-top: 28px;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  text-align: left;
+  width: 100%;
+  outline: none;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.archive-folder-card:hover {
+  transform: translateY(-5px);
+}
+.archive-folder-card:focus-visible .archive-folder-front {
+  box-shadow: 0 0 0 3px var(--accent), 0 18px 34px rgba(2, 6, 23, 0.28);
+}
+
+/* Back folder plate & top-left index tab */
+.archive-folder-back {
+  position: relative;
+  border-radius: 0 16px 18px 18px;
+  background: linear-gradient(155deg, #1d3a6d 0%, #122447 100%);
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  box-shadow: 0 12px 26px rgba(2, 6, 23, 0.22);
+  padding-top: 26px;
+}
+[data-theme="pearl"] .archive-folder-back,
+[data-theme="maritime"] .archive-folder-back {
+  background: linear-gradient(155deg, #d99b38 0%, #b97d1d 100%);
+  border-color: rgba(146, 64, 14, 0.3);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+}
+
+.archive-folder-tab {
+  position: absolute;
+  top: -24px;
+  left: 0;
+  height: 25px;
+  padding: 0 16px 0 14px;
+  border-radius: 11px 14px 0 0;
+  background: linear-gradient(180deg, #274c8c 0%, #1d3a6d 100%);
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-bottom: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #e2e8f0;
+  text-transform: uppercase;
+}
+[data-theme="pearl"] .archive-folder-tab,
+[data-theme="maritime"] .archive-folder-tab {
+  background: linear-gradient(180deg, #e7b154 0%, #d99b38 100%);
+  border-color: rgba(146, 64, 14, 0.3);
+  color: #451a03;
+}
+
+/* Layered document sheets peeking out from inside the folder */
+.archive-folder-sheets {
+  position: absolute;
+  top: 6px;
+  left: 16px;
+  right: 16px;
+  height: 36px;
+  pointer-events: none;
+}
+.archive-sheet-peek {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px 8px 0 0;
+  background: #f8fafc;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 -2px 8px rgba(2, 6, 23, 0.15);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  padding: 7px 10px;
+}
+.archive-sheet-peek.s2 {
+  transform: translate(5px, -4px) rotate(1.4deg);
+  background: #e2e8f0;
+}
+.archive-sheet-peek.s1 {
+  transform: translate(-3px, 1px) rotate(-1deg);
+  background: #ffffff;
+}
+.archive-folder-card:hover .archive-sheet-peek.s2 {
+  transform: translate(7px, -14px) rotate(2.4deg);
+}
+.archive-folder-card:hover .archive-sheet-peek.s1 {
+  transform: translate(-4px, -9px) rotate(-1.8deg);
+}
+
+/* Front folder flap with 3D tilt-open hover */
+.archive-folder-front {
+  position: relative;
+  z-index: 2;
+  border-radius: 14px 16px 16px 16px;
+  padding: 18px 18px 15px;
+  background: linear-gradient(155deg, rgba(30, 58, 114, 0.96) 0%, rgba(17, 30, 62, 0.98) 100%);
+  border-top: 1.5px solid rgba(125, 211, 252, 0.42);
+  border-left: 1px solid rgba(148, 163, 184, 0.24);
+  border-right: 1px solid rgba(148, 163, 184, 0.24);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 24px rgba(2, 6, 23, 0.28);
+  transform-origin: bottom center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, border-color 240ms ease;
+  color: #f8fafc;
+}
+.archive-folder-card:hover .archive-folder-front {
+  transform: perspective(900px) rotateX(-11deg);
+  border-top-color: rgba(56, 189, 248, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 20px 36px rgba(2, 6, 23, 0.38);
+}
+[data-theme="pearl"] .archive-folder-front,
+[data-theme="maritime"] .archive-folder-front {
+  background: linear-gradient(155deg, #f8d486 0%, #eab754 100%);
+  border-top: 1.5px solid rgba(255, 255, 255, 0.75);
+  border-color: rgba(180, 118, 22, 0.38);
+  color: #2c1603;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 10px 22px rgba(15, 23, 42, 0.14);
+}
+[data-theme="pearl"] .archive-folder-card:hover .archive-folder-front,
+[data-theme="maritime"] .archive-folder-card:hover .archive-folder-front {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 18px 32px rgba(15, 23, 42, 0.2);
+}
+
+.archive-folder-add {
+  min-height: 218px;
+  margin-top: 28px;
+  border-radius: 16px;
+  border: 2px dashed var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 200ms ease;
+  padding: 20px;
+  text-align: center;
+}
+.archive-folder-add:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-soft);
+  transform: translateY(-3px);
+}
+
+/* Opened Archive Folder Interior */
+.archive-open-shell {
+  border-radius: 18px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  box-shadow: 0 16px 36px rgba(2, 6, 23, 0.18);
+  overflow: hidden;
+  animation: archiveFolderOpen 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes archiveFolderOpen {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.archive-open-header {
+  padding: 16px 20px;
+  background: linear-gradient(135deg, rgba(30, 58, 114, 0.38) 0%, rgba(15, 23, 42, 0.18) 100%);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+[data-theme="pearl"] .archive-open-header,
+[data-theme="maritime"] .archive-open-header {
+  background: linear-gradient(135deg, rgba(248, 212, 134, 0.35) 0%, rgba(234, 183, 84, 0.18) 100%);
+}
+
+.archive-doc-sheet {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--accent);
+  background: var(--bg-subtle);
+  padding: 16px 18px;
+  transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+}
+.archive-doc-sheet:hover {
+  border-color: var(--accent);
+  transform: translateX(3px);
+  box-shadow: 0 8px 22px rgba(2, 6, 23, 0.12);
+}
+

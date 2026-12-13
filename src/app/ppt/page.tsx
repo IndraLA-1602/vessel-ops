@@ -3,12 +3,35 @@
 import React, { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Palette, Plus, Presentation, Trash2, Upload } from "lucide-react";
 import AppShell, { useAppContext } from "@/components/AppShell";
+import {
+  Slide2VesselActivityChart,
+  Slide3EtaAllChart,
+  Slide4EtaLineChart,
+  Slide5PunctualityChart,
+  Slide6ShipWheelChart,
+  Slide7UshEtBtCharts,
+  Slide8YorCharts,
+} from "@/components/PptSlideCharts";
 import { apiFetch } from "@/lib/client-auth";
 import type { MonthlyReportPayload } from "@/lib/reports";
 import { MAJOR_LINE_GROUPS, MONTH_NAMES_ID, NearMissRecord, PptInfoSlide } from "@/lib/types";
 
 const DEFAULT_YOR_REAL = "46,43,36,27,25,31,38,57,66,66,69,68,66,49,34,51,64,63,63,72,82,70,71,73,80,88,75,69,75,67";
 const DEFAULT_YOR_PRED = "57,60,72,84,82,81,84,71,69,74,73,57,55,58,68,69,81,92,102,103,99,98,63,64,30,31,32,33,31,24,19";
+
+function fmtDateID(dateStr: string | null | undefined, timeStr: string | null | undefined): string {
+  if (!dateStr) return "-";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr);
+  const d = m ? `${m[3]}-${m[2]}-${m[1]}` : dateStr;
+  return timeStr ? `${d} / ${timeStr}` : d;
+}
+
+function parseYorNums(s: string): number[] {
+  return s
+    .split(/[,\s;]+/)
+    .map((x) => Number(x.trim()))
+    .filter((x) => Number.isFinite(x));
+}
 
 interface PptThemePreset {
   id: string;
@@ -352,11 +375,97 @@ function PptGeneratorContent() {
   const selGroup = report?.pelayaran.find((p) => p.group === lineGroup);
   const monthLabel = MONTH_NAMES_ID[month - 1] || String(month);
   const monthUp = monthLabel.toUpperCase();
+  const prevMonthName = MONTH_NAMES_ID[(month + 10) % 12] || "";
+  const nextMonthLabel = `${(MONTH_NAMES_ID[month % 12] || "").toUpperCase()} ${month === 12 ? year + 1 : year}`;
   const totalBorPct = report ? Math.round(report.summary_totals.total_bor * 100) : 0;
   const sharePct =
     report && selGroup && report.summary_totals.grand_total > 0
       ? Math.round((selGroup.totals.grand_total / report.summary_totals.grand_total) * 100)
       : 0;
+
+  // Derived auto-notes matching pptx-export.ts & PDF reference
+  const etaInMonthAll = report ? report.daily_totals.reduce((a, b) => a + b, 0) : 0;
+  const etaPrevMonthAll = report ? Math.max(0, report.vessels.length - etaInMonthAll) : 0;
+  const wCounts = [0, 1, 2, 3, 4].map((i) => report?.weekly_totals[i]?.count ?? 0);
+  const autoNotes3 =
+    notesSlide3.trim() ||
+    `Catatan :\n\n1. Jumlah E.T.A kapal di bulan ${monthLabel} ${year} mencapai ${etaInMonthAll} kunjungan kapal;\n2. Dari ${report?.vessels.length ?? 0} kapal yang tolak di bulan ${monthLabel}, ada ${etaPrevMonthAll} kapal E.T.A di bulan ${prevMonthName};\n3. Distribusi kapal per minggu di bulan ${monthLabel} sebagai berikut:\n   a. Minggu ke 1 = ${wCounts[0]} kapal;\n   b. Minggu ke 2 = ${wCounts[1]} kapal;\n   c. Minggu ke 3 = ${wCounts[2]} kapal;\n   d. Minggu ke 4 = ${wCounts[3]} kapal;\n   e. Minggu ke 4 ext = ${wCounts[4]} kapal.`;
+
+  const lineEtaInMonth = (selGroup?.daily_eta || []).reduce((a, b) => a + b, 0);
+  const monthPrefix = `${year}-${String(month).padStart(2, "0")}-`;
+  const prevMonthLineVessels = (selGroup?.vessels || []).filter(
+    (v) => !(v.eta_date || "").startsWith(monthPrefix)
+  );
+  const prevLinesText = prevMonthLineVessels.length
+    ? prevMonthLineVessels
+        .map((v) => `${v.vessel_name}. ${v.voyage} E.T.A di tanggal ${fmtDateID(v.eta_date, null)}`)
+        .join("; ")
+    : `Seluruh kapal ${lineGroup} tiba pada bulan ${monthLabel} ${year}`;
+  const autoNotes4 =
+    notesSlide4.trim() ||
+    `Catatan :\n\n1. Total realisasi kapal ${lineGroup} bulan ini sebanyak ${selGroup?.vessels.length ?? 0} kunjungan (${lineEtaInMonth} E.T.A di bulan ${monthLabel});\n2. ${prevLinesText}.`;
+
+  const lcCnt = selGroup?.sandar_counts["LEBIH CEPAT"] || 0;
+  const osCnt = selGroup?.sandar_counts["ON SCHEDULE"] || 0;
+  const dlCnt = selGroup?.sandar_counts["DELAY ETA"] || 0;
+  const delayedList = (selGroup?.vessels || []).filter((v) => v.status_sandar.includes("DELAY"));
+  const autoNotes5 =
+    notesSlide5.trim() ||
+    `Catatan :\n${
+      delayedList.length
+        ? delayedList.map((v, i) => `${i + 1}. ${v.vessel_name}. ${v.voyage} ${v.status_sandar};`).join("\n") + "\n"
+        : ""
+    }${delayedList.length + 1}. ${osCnt} Kapal ${lineGroup} On Schedule${lcCnt ? ` & ${lcCnt} Lebih Cepat` : ""}.`;
+
+  const lineGrand = selGroup?.totals.grand_total || 0;
+  const noteLines6 = [`1. Produksi di Bulan ${monthLabel} ${year} mencapai ${sharePct}% dibandingkan Pelayaran lainnya;`];
+  const prevYrNum = Number(prevYearTotal) || 0;
+  if (prevYrNum > 0) {
+    const diff = Math.round(((lineGrand - prevYrNum) / prevYrNum) * 100);
+    noteLines6.push(
+      `2. Produksi di Bulan ${monthLabel} ${year} ${diff >= 0 ? "naik" : "turun"} ${Math.abs(diff)}% dibandingkan ${monthLabel} ${year - 1} (${prevYrNum.toLocaleString("id-ID")});`
+    );
+  }
+  const prevMoNum = Number(prevMonthTotal) || 0;
+  if (prevMoNum > 0) {
+    const diff = Math.round(((lineGrand - prevMoNum) / prevMoNum) * 100);
+    noteLines6.push(
+      `${noteLines6.length + 1}. Produksi di Bulan ${monthLabel} ${year} ${diff >= 0 ? "naik" : "turun"} ${Math.abs(diff)}% dibandingkan ${prevMonthName} ${year} (${prevMoNum.toLocaleString("id-ID")}).`
+    );
+  }
+  const autoNotes6 = notesSlide6.trim() || noteLines6.join("\n");
+
+  const maffiVessels = (selGroup?.vessels || []).filter((v) => v.kpi.tot_maffi > 0 && v.kpi.ush < 170);
+  const autoNotes7 =
+    notesSlide7.trim() ||
+    `Catatan :\n${
+      maffiVessels.length
+        ? maffiVessels
+            .map(
+              (v, i) =>
+                `${i + 1}. ${v.vessel_name}. ${v.voyage} USH ${Math.round(v.kpi.ush)} karena terdapat muatan/bongkaran MAFFI sebanyak ${v.kpi.tot_maffi} unit;`
+            )
+            .join("\n")
+        : `1. Rata-rata USH ${lineGroup} bulan ${monthLabel} ${year} sebesar ${Math.round(selGroup?.averages.avg_ush || 0)} unit/jam (Target KSOP ${ushKsopTarget});\n2. Rata-rata ET/BT sebesar ${Math.round((selGroup?.averages.avg_et_bt || 0) * 100)}%.`
+    }`;
+
+  const yorRealParsed = parseYorNums(yorRealStr);
+  const yorPredParsed = parseYorNums(yorPredStr);
+
+  const renderShipGraphic = (height = 46) =>
+    shipImageData ? (
+      <img src={shipImageData} alt="Ship" style={{ height, objectFit: "contain", borderRadius: 6 }} />
+    ) : (
+      <svg viewBox="0 0 240 72" style={{ width: height * 3.1, height, opacity: 0.92, flexShrink: 0 }} aria-hidden="true">
+        <path d="M18 49 L222 49 L206 63 L32 63 Z" fill={pt.darkRowHex} />
+        <path d="M28 49 L28 22 L196 22 L212 49 Z" fill={pt.pillHex} />
+        <rect x="44" y="10" width="46" height="12" rx="2" fill="#FFFFFF" opacity="0.92" />
+        <rect x="172" y="8" width="14" height="14" rx="2" fill={pt.hiHex} />
+        <line x1="42" y1="31" x2="188" y2="31" stroke="#FFFFFF" strokeWidth="2" opacity="0.45" />
+        <line x1="42" y1="40" x2="196" y2="40" stroke="#FFFFFF" strokeWidth="2" opacity="0.35" />
+        <path d="M8 65 Q60 59 120 65 T232 65" fill="none" stroke="#FFFFFF" strokeWidth="2.4" opacity="0.55" />
+      </svg>
+    );
 
   const safeIdx = Math.max(0, Math.min(activeSlide - 1, dynamicSlideList.length - 1));
   const [, slideTitle, slideDesc] = dynamicSlideList[safeIdx];
@@ -489,111 +598,164 @@ function PptGeneratorContent() {
             </div>
 
             <div className="slide-canvas-preview" style={{ background: pt.bgCss, border: pt.isDark ? "1px solid rgba(255,255,255,0.14)" : "1px solid #cbd5e1" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 14 }}>
-                <div>
-                  <div style={{ fontSize: 18, fontWeight: 900, color: pt.titleHex, textShadow: pt.titleShadow }}>
-                    {activeSlide === 1 || isThankYouSlide
-                      ? ""
-                      : activeSlide === 2
-                      ? `VESSEL ACTIVITY ${monthUp} ${year}`
-                      : activeSlide === 3
-                      ? `TREND OF E.T.A ${monthUp} ${year}`
-                      : activeSlide === 4
-                      ? `E.T.A ${lineGroup} ${monthUp} ${year}`
-                      : activeSlide === 5
-                      ? `PUNCTUALITY ${lineGroup} ${monthUp} ${year}`
-                      : activeSlide === 6
-                      ? `TRAFFIC & MARKET SHARE ${monthUp} ${year}`
-                      : activeSlide === 7
-                      ? `USH & ET/BT ${monthUp} ${year}`
-                      : activeSlide === 8
-                      ? "YOR REALIZATION & PREDICTION"
-                      : curInfo?.title || "INFORMATION"}
-                  </div>
-                  {isInfoSlide && curInfo?.subtitle && (
-                    <div style={{ fontSize: 13, fontWeight: 800, color: pt.titleHex }}>
-                      {curInfo.subtitle}
-                    </div>
+              {/* Top Header Row: Title + Dual-Logo White Header Pill */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 10, position: "relative", zIndex: 2 }}>
+                <div style={{ lineHeight: 1.1 }}>
+                  {activeSlide !== 1 && !isThankYouSlide && (
+                    <>
+                      <div style={{ fontSize: 19, fontWeight: 900, color: pt.titleHex, textShadow: pt.titleShadow, letterSpacing: "0.2px" }}>
+                        {activeSlide === 2
+                          ? "VESSEL ACTIVITY"
+                          : activeSlide === 3
+                          ? "TREND OF E.T.A"
+                          : activeSlide === 4
+                          ? `E.T.A ${lineGroup}`
+                          : activeSlide === 5
+                          ? `PUNCTUALITY ${lineGroup}`
+                          : activeSlide === 6
+                          ? "TRAFFIC & MARKET SHARE"
+                          : activeSlide === 7
+                          ? "USH & ET/BT"
+                          : activeSlide === 8
+                          ? "YOR"
+                          : curInfo?.title || "INFORMATION"}
+                      </div>
+                      <div style={{ fontSize: 15, fontWeight: 900, color: pt.titleHex, textShadow: pt.titleShadow, marginTop: 2 }}>
+                        {activeSlide === 8
+                          ? "REALIZATION & PREDICTION"
+                          : isInfoSlide
+                          ? curInfo?.subtitle || ""
+                          : `${monthUp} ${year}`}
+                      </div>
+                    </>
                   )}
                 </div>
+
                 {/* Dual-Logo Header Pill: Danantara (Left) | Pelindo (Right) */}
                 <div
                   style={{
                     background: "#fff",
-                    padding: "6px 12px",
-                    borderRadius: 8,
-                    fontSize: 12,
+                    padding: "5px 12px",
+                    borderRadius: 10,
+                    fontSize: 11.5,
                     fontWeight: 800,
                     color: "#0f2942",
                     display: "flex",
                     alignItems: "center",
                     gap: 10,
                     border: "1px solid #e2e8f0",
+                    boxShadow: "0 2px 8px rgba(15,23,42,0.08)",
+                    flexShrink: 0,
                   }}
                 >
                   <div style={{ minWidth: 74, display: "flex", justifyContent: "center" }}>
                     {logoDanantaraData ? (
-                      <img src={logoDanantaraData} alt="Logo Danantara" style={{ height: 26, maxWidth: 100, objectFit: "contain" }} />
+                      <img src={logoDanantaraData} alt="Logo Danantara" style={{ height: 24, maxWidth: 96, objectFit: "contain" }} />
                     ) : (
-                      <span>Danantara</span>
+                      <div style={{ textAlign: "center", lineHeight: 1.05 }}>
+                        <div style={{ fontSize: 11.5, fontWeight: 900, color: "#0F172A" }}>Danantara</div>
+                        <div style={{ fontSize: 8.5, fontWeight: 700, color: "#64748B" }}>Indonesia</div>
+                      </div>
                     )}
                   </div>
                   <span style={{ width: 1, height: 20, background: "#cbd5e1" }} />
-                  <div style={{ minWidth: 74, display: "flex", justifyContent: "center" }}>
+                  <div style={{ minWidth: 78, display: "flex", justifyContent: "center" }}>
                     {logoPelindoData ? (
-                      <img src={logoPelindoData} alt="Logo Pelindo" style={{ height: 26, maxWidth: 110, objectFit: "contain" }} />
+                      <img src={logoPelindoData} alt="Logo Pelindo" style={{ height: 24, maxWidth: 112, objectFit: "contain" }} />
                     ) : (
-                      <img src="/images/pelindo-ipcc-logo.png" alt="Pelindo Multi Terminal — IPCC" style={{ height: 26, maxWidth: 115, objectFit: "contain" }} />
+                      <img src="/images/pelindo-ipcc-logo.png" alt="Pelindo Multi Terminal — IPCC" style={{ height: 24, maxWidth: 112, objectFit: "contain" }} />
                     )}
                   </div>
                 </div>
               </div>
 
+              {/* SLIDE 1: COVER (Exact PDF geometric composition) */}
               {activeSlide === 1 && (
-                <div style={{ padding: "24px 12px", display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: 270 }}>
-                  <div>
-                    <div style={{ fontSize: 30, fontWeight: 900, color: pt.coverH1Hex, lineHeight: 1.15 }}>
+                <div style={{ position: "relative", padding: "10px 8px 4px", flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: 345 }}>
+                  {/* Decorative blue top circle & translucent rounded panel */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: -22,
+                      left: 92,
+                      width: 56,
+                      height: 56,
+                      borderRadius: "50%",
+                      background: pt.pillHex,
+                      opacity: 0.92,
+                      pointerEvents: "none",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: 42,
+                      left: 16,
+                      width: 136,
+                      height: 190,
+                      borderRadius: 24,
+                      background: pt.isDark ? "rgba(255,255,255,0.12)" : "rgba(226,232,240,0.82)",
+                      pointerEvents: "none",
+                    }}
+                  />
+
+                  <div style={{ position: "relative", zIndex: 2, paddingLeft: 56, paddingTop: 50 }}>
+                    <div style={{ fontSize: 32, fontWeight: 900, color: pt.coverH1Hex, lineHeight: 1.12 }}>
                       Shipping Line<br />Performance Review
                     </div>
-                    <div style={{ fontSize: 28, fontWeight: 900, color: pt.titleHex, marginTop: 10 }}>
+                    <div style={{ fontSize: 30, fontWeight: 900, color: pt.titleHex, textShadow: pt.titleShadow, marginTop: 12 }}>
                       {companyDisplayName}
                     </div>
-                    <div style={{ display: "inline-block", marginTop: 14, padding: "4px 14px", borderRadius: 999, background: "#fff", color: pt.pillHex, fontWeight: 700 }}>
-                      {monthLabel} {year}
+                    <div style={{ position: "relative", display: "inline-flex", alignItems: "center", marginTop: 22 }}>
+                      <span
+                        style={{
+                          position: "absolute",
+                          left: -14,
+                          width: 44,
+                          height: 44,
+                          borderRadius: "50%",
+                          background: "#FFFFFF",
+                          opacity: pt.isDark ? 0.92 : 0.96,
+                        }}
+                      />
+                      <span style={{ position: "relative", zIndex: 1, fontSize: 21, fontWeight: 900, color: pt.pillHex, paddingLeft: 4 }}>
+                        {monthLabel} {year}
+                      </span>
                     </div>
                   </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 24, gap: 12 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: pt.subTextHex }}>©RenDal_IKT • PT Indonesia Kendaraan Terminal Tbk</span>
-                    {shipImageData ? (
-                      <img src={shipImageData} alt="Ship" style={{ height: 76, objectFit: "contain", borderRadius: 8 }} />
-                    ) : (
-                      <svg viewBox="0 0 240 76" style={{ width: 175, height: 56, opacity: 0.92 }} aria-hidden="true">
-                        <path d="M18 52 L222 52 L206 66 L32 66 Z" fill={pt.darkRowHex} />
-                        <path d="M28 52 L28 24 L196 24 L212 52 Z" fill={pt.pillHex} />
-                        <rect x="44" y="12" width="46" height="12" rx="2" fill="#FFFFFF" opacity="0.92" />
-                        <rect x="172" y="10" width="14" height="14" rx="2" fill={pt.hiHex} />
-                        <line x1="42" y1="34" x2="188" y2="34" stroke="#FFFFFF" strokeWidth="2" opacity="0.45" />
-                        <line x1="42" y1="43" x2="196" y2="43" stroke="#FFFFFF" strokeWidth="2" opacity="0.35" />
-                        <path d="M8 68 Q60 62 120 68 T232 68" fill="none" stroke="#FFFFFF" strokeWidth="2.5" opacity="0.55" />
-                      </svg>
-                    )}
+
+                  <div style={{ position: "relative", zIndex: 2, display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 18, gap: 12 }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 800, color: pt.subTextHex }}>©RenDal_IKT</span>
+                    {renderShipGraphic(64)}
                   </div>
                 </div>
               )}
 
+              {/* SLIDE 2: VESSEL ACTIVITY + RIGHT BAR CHART + BOTTOM BOR PILL */}
               {activeSlide === 2 && report && (
-                <div>
-                  <div style={{ display: "grid", gridTemplateColumns: "140px 1fr", gap: 14, alignItems: "center" }}>
-                    <div style={{ background: pt.pillHex, color: pt.pillTextHex, borderRadius: 14, padding: 18, textAlign: "center", fontWeight: 800 }}>
-                      <div className="mono" style={{ fontSize: 28 }}>{report.summary_totals.count}</div>
-                      <div style={{ fontSize: 12 }}>Vessel Activity</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1, justifyContent: "space-between" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "92px minmax(0, 1fr) minmax(0, 1.25fr)", gap: 10, alignItems: "center" }}>
+                    <div
+                      style={{
+                        background: pt.pillHex,
+                        color: pt.pillTextHex,
+                        borderRadius: 16,
+                        padding: "16px 8px",
+                        textAlign: "center",
+                        fontWeight: 900,
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.16)",
+                      }}
+                    >
+                      <div className="mono" style={{ fontSize: 26, lineHeight: 1.05 }}>{report.summary_totals.count}</div>
+                      <div style={{ fontSize: 11.5, marginTop: 4, lineHeight: 1.2 }}>Vessel<br />Activity</div>
                     </div>
-                    <div style={{ background: "#fff", borderRadius: 10, overflow: "hidden", color: "#0f172a" }}>
+
+                    <div style={{ background: "#fff", borderRadius: 6, overflow: "hidden", color: "#0f172a", border: `1.5px solid ${pt.pillHex}` }}>
                       <table className="data-table">
                         <thead>
                           <tr>
-                            <th style={{ background: pt.pillHex, color: pt.pillTextHex }}>SHIPPING LINE</th>
-                            <th className="center" style={{ background: pt.pillHex, color: pt.pillTextHex }}>CALLS</th>
+                            <th style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 10 }}>SHIPPING LINE</th>
+                            <th className="center" style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 10 }}>VESSEL ACTIVITY</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -601,214 +763,498 @@ function PptGeneratorContent() {
                             const isSel = p.group === lineGroup;
                             return (
                               <tr key={p.group} style={{ background: isSel ? pt.hiHex : "#fff", color: isSel ? pt.hiTextHex : "#0f172a" }}>
-                                <td style={{ fontWeight: 700, color: "inherit" }}>{p.group}</td>
-                                <td className="center mono" style={{ fontWeight: 700, color: "inherit" }}>{p.totals.count}</td>
+                                <td style={{ fontWeight: 800, color: "inherit", fontSize: 10.5 }}>{p.group}</td>
+                                <td className="center mono" style={{ fontWeight: 800, color: "inherit", fontSize: 10.5 }}>{p.totals.count}</td>
                               </tr>
                             );
                           })}
+                          <tr style={{ background: pt.pillHex, color: pt.pillTextHex }}>
+                            <td style={{ fontWeight: 900, color: "inherit", fontSize: 10.5 }}>TOTAL</td>
+                            <td className="center mono" style={{ fontWeight: 900, color: "inherit", fontSize: 10.5 }}>{report.summary_totals.count}</td>
+                          </tr>
                         </tbody>
                       </table>
                     </div>
+
+                    <Slide2VesselActivityChart
+                      pelayaran={report.pelayaran}
+                      selectedLine={lineGroup}
+                      hiHex={pt.hiHex}
+                    />
                   </div>
-                  <div style={{ marginTop: 14, background: pt.pillHex, color: pt.pillTextHex, borderRadius: 999, padding: "8px 16px", textAlign: "center", fontSize: 12.5, fontWeight: 700 }}>
-                    STANDAR BOR KSOP = {borKsopTarget} % • BOR IKT (Internasional) = {totalBorPct} %
+
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                    <div style={{ width: 90 }} />
+                    <div
+                      style={{
+                        background: pt.pillHex,
+                        color: pt.pillTextHex,
+                        borderRadius: 999,
+                        padding: "7px 26px",
+                        textAlign: "center",
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        lineHeight: 1.35,
+                        boxShadow: "0 4px 10px rgba(0,0,0,0.16)",
+                      }}
+                    >
+                      <div>STANDAR BOR KSOP = {borKsopTarget} %</div>
+                      <div>BOR IKT (Internasional) = {totalBorPct} %</div>
+                    </div>
+                    {renderShipGraphic(42)}
                   </div>
                 </div>
               )}
 
+              {/* SLIDE 3: TREND OF E.T.A (ALL LINES) — PILL + DAILY STACKED CHART + NOTES */}
               {activeSlide === 3 && report && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-                  <div style={{ background: pt.darkRowHex, color: "#fff", borderRadius: 12, padding: 16 }}>
-                    <div style={{ fontWeight: 700, marginBottom: 10 }}>Distribusi Mingguan E.T.A ({report.vessels.length} Kapal)</div>
-                    {report.weekly_totals.map((w) => (
-                      <div key={w.week} style={{ display: "flex", justifyContent: "space-between", padding: "6px 0", borderBottom: "1px solid rgba(255,255,255,0.12)", fontSize: 12.5 }}>
-                        <span>{w.label}</span>
-                        <strong className="mono">{w.count} kapal</strong>
-                      </div>
-                    ))}
+                <div style={{ display: "grid", gridTemplateColumns: "88px minmax(0, 1.45fr) minmax(0, 1fr)", gap: 10, alignItems: "stretch", flex: 1 }}>
+                  <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10 }}>
+                    <div
+                      style={{
+                        background: pt.pillHex,
+                        color: pt.pillTextHex,
+                        borderRadius: 16,
+                        padding: "16px 8px",
+                        textAlign: "center",
+                        fontWeight: 900,
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.16)",
+                      }}
+                    >
+                      <div className="mono" style={{ fontSize: 26, lineHeight: 1.05 }}>{etaInMonthAll}</div>
+                      <div style={{ fontSize: 11, marginTop: 4, lineHeight: 1.2 }}>Vessel<br />Calls</div>
+                    </div>
+                    {renderShipGraphic(36)}
                   </div>
-                  <div style={{ background: pt.pillHex, color: pt.pillTextHex, borderRadius: 14, padding: 16, fontSize: 12.5, whiteSpace: "pre-line", fontWeight: 600 }}>
-                    {notesSlide3.trim() || `Catatan Otomatis:\nTotal kunjungan di bulan ${monthLabel} ${year} mencapai ${report.vessels.length} kapal.\nDistribusi mingguan dihitung otomatis dari tanggal E.T.A pada database.`}
+
+                  <Slide3EtaAllChart report={report} />
+
+                  <div
+                    style={{
+                      background: pt.pillHex,
+                      color: pt.pillTextHex,
+                      borderRadius: 18,
+                      padding: "12px 14px",
+                      fontSize: 10.5,
+                      lineHeight: 1.45,
+                      whiteSpace: "pre-line",
+                      fontWeight: 700,
+                      boxShadow: "0 4px 12px rgba(0,0,0,0.16)",
+                    }}
+                  >
+                    {autoNotes3}
                   </div>
                 </div>
               )}
 
-              {activeSlide === 4 && selGroup && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
-                  <div style={{ background: pt.darkRowHex, color: "#fff", borderRadius: 12, padding: 16 }}>
-                    <div style={{ fontWeight: 700, marginBottom: 8 }}>Jadwal E.T.A — {lineGroup} ({selGroup.vessels.length} Kapal)</div>
-                    {selGroup.vessels.map((v) => (
-                      <div key={v.id} style={{ display: "flex", justifyContent: "space-between", padding: "5px 0", borderBottom: "1px solid rgba(255,255,255,0.12)", fontSize: 12 }}>
-                        <span>{v.vessel_name} ({v.voyage})</span>
-                        <strong className="mono">{v.eta_date}</strong>
-                      </div>
-                    ))}
-                  </div>
-                  <div style={{ background: pt.pillHex, color: pt.pillTextHex, borderRadius: 14, padding: 16, fontSize: 12.5, whiteSpace: "pre-line", fontWeight: 600 }}>
-                    {notesSlide4.trim() || `Catatan Otomatis:\nTotal kunjungan ${lineGroup} bulan ${monthLabel} ${year} sebanyak ${selGroup.vessels.length} kapal.`}
+              {/* SLIDE 4: E.T.A [SELECTED LINE] — PER-VESSEL DAILY CHART + PILL & NOTES */}
+              {activeSlide === 4 && selGroup && report && (
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.65fr) minmax(0, 1fr)", gap: 10, alignItems: "stretch", flex: 1 }}>
+                  <Slide4EtaLineChart
+                    vessels={selGroup.vessels}
+                    year={year}
+                    month={month}
+                    daysInMonth={report.days_in_month}
+                  />
+
+                  <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                    <div
+                      style={{
+                        background: pt.pillHex,
+                        color: pt.pillTextHex,
+                        borderRadius: 16,
+                        padding: "12px 22px",
+                        textAlign: "center",
+                        fontWeight: 900,
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.16)",
+                      }}
+                    >
+                      <div className="mono" style={{ fontSize: 24, lineHeight: 1.05 }}>{lineEtaInMonth}</div>
+                      <div style={{ fontSize: 11, marginTop: 2, lineHeight: 1.2 }}>Vessel<br />Calls</div>
+                    </div>
+
+                    <div
+                      style={{
+                        width: "100%",
+                        background: pt.pillHex,
+                        color: pt.pillTextHex,
+                        borderRadius: 16,
+                        padding: "12px 14px",
+                        fontSize: 10.8,
+                        lineHeight: 1.45,
+                        whiteSpace: "pre-line",
+                        fontWeight: 700,
+                        flex: 1,
+                        display: "flex",
+                        alignItems: "center",
+                      }}
+                    >
+                      {autoNotes4}
+                    </div>
+
+                    <div style={{ alignSelf: "flex-end" }}>{renderShipGraphic(40)}</div>
                   </div>
                 </div>
               )}
 
+              {/* SLIDE 5: PUNCTUALITY — TABLE + DARK 3-BAR CHART + NOTES */}
               {activeSlide === 5 && selGroup && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <div style={{ background: "#fff", borderRadius: 10, overflow: "hidden", color: "#0f172a" }}>
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th style={{ background: pt.pillHex, color: pt.pillTextHex }}>VESSEL</th>
-                          <th style={{ background: pt.pillHex, color: pt.pillTextHex }}>E.T.A</th>
-                          <th style={{ background: pt.pillHex, color: pt.pillTextHex }}>A.T.A</th>
-                          <th style={{ background: pt.pillHex, color: pt.pillTextHex }}>INFORMATION</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {selGroup.vessels.map((v) => (
-                          <tr key={v.id}>
-                            <td style={{ fontWeight: 700 }}>{v.vessel_name} ({v.voyage})</td>
-                            <td className="mono">{v.eta_date} {v.eta_time}</td>
-                            <td className="mono">{v.ata_date} {v.ata_time}</td>
-                            <td style={{ fontWeight: 700, color: v.status_sandar.includes("DELAY") ? "#be123c" : "#0f172a" }}>{v.status_sandar}</td>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1, justifyContent: "space-between" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.75fr) minmax(0, 1fr)", gap: 10, alignItems: "center" }}>
+                    <div style={{ background: "#fff", borderRadius: 6, overflow: "hidden", color: "#0f172a", border: `1.5px solid ${pt.pillHex}` }}>
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 9.8 }}>VESSEL</th>
+                            <th className="center" style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 9.8 }}>E.T.A</th>
+                            <th className="center" style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 9.8 }}>A.T.A</th>
+                            <th className="center" style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 9.8 }}>INFORMATION</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {selGroup.vessels.map((v) => (
+                            <tr key={v.id}>
+                              <td style={{ fontWeight: 800, fontSize: 10 }}>{v.vessel_name}. {v.voyage}</td>
+                              <td className="center mono" style={{ fontSize: 9.5, whiteSpace: "nowrap" }}>{fmtDateID(v.eta_date, v.eta_time)}</td>
+                              <td className="center mono" style={{ fontSize: 9.5, whiteSpace: "nowrap" }}>{fmtDateID(v.ata_date, v.ata_time)}</td>
+                              <td className="center" style={{ fontWeight: 800, fontSize: 9.8, color: v.status_sandar.includes("DELAY") ? "#be123c" : "#0f172a" }}>
+                                {v.status_sandar}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <Slide5PunctualityChart
+                      lebihCepat={lcCnt}
+                      onSchedule={osCnt}
+                      delayEta={dlCnt}
+                      accentHex={pt.pillHex}
+                    />
                   </div>
-                  <div style={{ background: pt.pillHex, color: pt.pillTextHex, borderRadius: 12, padding: 12, fontSize: 12.5, whiteSpace: "pre-line", fontWeight: 600 }}>
-                    {notesSlide5.trim() || "Catatan otomatis akan mencantumkan rincian kapal On Schedule, Lebih Cepat, dan Delay ETA."}
+
+                  <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+                    <div
+                      style={{
+                        flex: 1,
+                        background: pt.pillHex,
+                        color: pt.pillTextHex,
+                        borderRadius: 16,
+                        padding: "10px 14px",
+                        fontSize: 11,
+                        lineHeight: 1.45,
+                        whiteSpace: "pre-line",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {autoNotes5}
+                    </div>
+                    {renderShipGraphic(46)}
                   </div>
                 </div>
               )}
 
+              {/* SLIDE 6: TRAFFIC & MARKET SHARE — TABLE + SHIP'S WHEEL CHART + NOTES */}
               {activeSlide === 6 && selGroup && report && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <div style={{ background: "#fff", borderRadius: 10, overflow: "hidden", color: "#0f172a" }}>
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th style={{ background: pt.pillHex, color: pt.pillTextHex }}>VESSEL</th>
-                          <th className="right" style={{ background: pt.pillHex, color: pt.pillTextHex }}>DISCHARGE</th>
-                          <th className="right" style={{ background: pt.pillHex, color: pt.pillTextHex }}>LOADING</th>
-                          <th className="right" style={{ background: pt.pillHex, color: pt.pillTextHex }}>TOTAL</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {selGroup.vessels.map((v) => (
-                          <tr key={v.id}>
-                            <td style={{ fontWeight: 700 }}>{v.vessel_name} ({v.voyage})</td>
-                            <td className="right mono">{v.kpi.act_disc_total.toLocaleString("id-ID")}</td>
-                            <td className="right mono">{v.kpi.act_load_total.toLocaleString("id-ID")}</td>
-                            <td className="right mono" style={{ fontWeight: 700 }}>{v.kpi.act_grand_total.toLocaleString("id-ID")}</td>
+                <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1, justifyContent: "space-between" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.7fr) minmax(0, 1fr)", gap: 10, alignItems: "center" }}>
+                    <div style={{ background: "#fff", borderRadius: 6, overflow: "hidden", color: "#0f172a", border: `1.5px solid ${pt.pillHex}` }}>
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 9.8 }}>VESSEL</th>
+                            <th className="right" style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 9.8 }}>DISCHARGE</th>
+                            <th className="right" style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 9.8 }}>LOADING</th>
+                            <th className="right" style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 9.8 }}>TOTAL</th>
                           </tr>
-                        ))}
-                      </tbody>
-                      <tfoot>
-                        <tr>
-                          <td>TOTAL {lineGroup} ({sharePct}% share IKT)</td>
-                          <td className="right mono">{selGroup.totals.disc_total.toLocaleString("id-ID")}</td>
-                          <td className="right mono">{selGroup.totals.load_total.toLocaleString("id-ID")}</td>
-                          <td className="right mono">{selGroup.totals.grand_total.toLocaleString("id-ID")}</td>
-                        </tr>
-                      </tfoot>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {selGroup.vessels.map((v) => (
+                            <tr key={v.id}>
+                              <td style={{ fontWeight: 800, fontSize: 10 }}>{v.vessel_name}. {v.voyage}</td>
+                              <td className="right mono" style={{ fontSize: 10 }}>{v.kpi.act_disc_total ? v.kpi.act_disc_total.toLocaleString("id-ID") : "-"}</td>
+                              <td className="right mono" style={{ fontSize: 10 }}>{v.kpi.act_load_total ? v.kpi.act_load_total.toLocaleString("id-ID") : "-"}</td>
+                              <td className="right mono" style={{ fontWeight: 800, fontSize: 10 }}>{v.kpi.act_grand_total.toLocaleString("id-ID")}</td>
+                            </tr>
+                          ))}
+                          <tr style={{ background: pt.pillHex, color: pt.pillTextHex }}>
+                            <td style={{ fontWeight: 900, color: "inherit", fontSize: 10 }}>TOTAL {lineGroup}</td>
+                            <td className="right mono" style={{ fontWeight: 900, color: "inherit", fontSize: 10 }}>{selGroup.totals.disc_total.toLocaleString("id-ID")}</td>
+                            <td className="right mono" style={{ fontWeight: 900, color: "inherit", fontSize: 10 }}>{selGroup.totals.load_total.toLocaleString("id-ID")}</td>
+                            <td className="right mono" style={{ fontWeight: 900, color: "inherit", fontSize: 10 }}>{selGroup.totals.grand_total.toLocaleString("id-ID")}</td>
+                          </tr>
+                          <tr style={{ background: pt.darkRowHex, color: "#FFFFFF" }}>
+                            <td style={{ fontWeight: 900, color: "inherit", fontSize: 10 }}>TRAFFIC IKT</td>
+                            <td className="right mono" style={{ fontWeight: 900, color: "inherit", fontSize: 10 }}>{report.summary_totals.disc_total.toLocaleString("id-ID")}</td>
+                            <td className="right mono" style={{ fontWeight: 900, color: "inherit", fontSize: 10 }}>{report.summary_totals.load_total.toLocaleString("id-ID")}</td>
+                            <td className="right mono" style={{ fontWeight: 900, color: "inherit", fontSize: 10 }}>{report.summary_totals.grand_total.toLocaleString("id-ID")}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <Slide6ShipWheelChart
+                      lineGroup={lineGroup}
+                      sharePct={sharePct}
+                      hiHex={pt.hiHex}
+                    />
                   </div>
-                  <div style={{ background: pt.pillHex, color: pt.pillTextHex, borderRadius: 12, padding: 12, fontSize: 12.5, whiteSpace: "pre-line", fontWeight: 600 }}>
-                    {notesSlide6.trim() || `1. Market Share ${lineGroup} mencapai ${sharePct}% dari total IKT (${report.summary_totals.grand_total.toLocaleString("id-ID")} unit).\n2. Perbandingan YoY (${Number(prevYearTotal || 0).toLocaleString("id-ID")}) & MoM (${Number(prevMonthTotal || 0).toLocaleString("id-ID")}) dihitung otomatis di PPTX.`}
+
+                  <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
+                    <div
+                      style={{
+                        flex: 1,
+                        background: pt.pillHex,
+                        color: pt.pillTextHex,
+                        borderRadius: 16,
+                        padding: "10px 14px",
+                        fontSize: 10.8,
+                        lineHeight: 1.45,
+                        whiteSpace: "pre-line",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {autoNotes6}
+                    </div>
+                    {renderShipGraphic(46)}
                   </div>
                 </div>
               )}
 
+              {/* SLIDE 7: USH & ET/BT — LEFT TABLE + NOTES | RIGHT DUAL LINE CHARTS */}
               {activeSlide === 7 && selGroup && (
-                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                  <div style={{ background: "#fff", borderRadius: 10, overflow: "hidden", color: "#0f172a" }}>
-                    <table className="data-table">
-                      <thead>
-                        <tr>
-                          <th style={{ background: pt.pillHex, color: pt.pillTextHex }}>VESSEL</th>
-                          <th className="center" style={{ background: pt.pillHex, color: pt.pillTextHex }}>USH (KSOP {ushKsopTarget})</th>
-                          <th className="center" style={{ background: pt.pillHex, color: pt.pillTextHex }}>ET/BT (KSOP {etBtKsopTarget}%)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {selGroup.vessels.map((v) => (
-                          <tr key={v.id}>
-                            <td style={{ fontWeight: 700 }}>{v.vessel_name} ({v.voyage})</td>
-                            <td className="center mono" style={{ fontWeight: 700, color: v.kpi.ush < ushKsopTarget ? "#be123c" : "#0f172a" }}>{Math.round(v.kpi.ush)}</td>
-                            <td className="center mono">{Math.round(v.kpi.et_bt_ratio * 100)}%</td>
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.15fr)", gap: 12, alignItems: "stretch", flex: 1 }}>
+                  <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10 }}>
+                    <div style={{ background: "#fff", borderRadius: 6, overflow: "hidden", color: "#0f172a", border: `1.5px solid ${pt.pillHex}` }}>
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 10 }}>VESSEL</th>
+                            <th className="center" style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 10 }}>USH</th>
+                            <th className="center" style={{ background: pt.pillHex, color: pt.pillTextHex, fontSize: 10 }}>ET/BT</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody>
+                          {selGroup.vessels.map((v) => (
+                            <tr key={v.id}>
+                              <td style={{ fontWeight: 800, fontSize: 10 }}>{v.vessel_name}. {v.voyage}</td>
+                              <td className="center mono" style={{ fontWeight: 800, fontSize: 10, color: v.kpi.ush < ushKsopTarget ? "#be123c" : "#0f172a" }}>
+                                {Math.round(v.kpi.ush)}
+                              </td>
+                              <td className="center mono" style={{ fontWeight: 700, fontSize: 10 }}>
+                                {Math.round(v.kpi.et_bt_ratio * 100)}%
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div
+                      style={{
+                        background: pt.pillHex,
+                        color: pt.pillTextHex,
+                        borderRadius: 16,
+                        padding: "10px 14px",
+                        fontSize: 10.6,
+                        lineHeight: 1.45,
+                        whiteSpace: "pre-line",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {autoNotes7}
+                    </div>
                   </div>
-                  <div style={{ background: pt.pillHex, color: pt.pillTextHex, borderRadius: 12, padding: 12, fontSize: 12.5, whiteSpace: "pre-line", fontWeight: 600 }}>
-                    {notesSlide7.trim() || "Catatan otomatis mendeteksi kapal bermuatan MAFFI dengan USH di bawah rata-rata."}
-                  </div>
+
+                  <Slide7UshEtBtCharts
+                    vessels={selGroup.vessels}
+                    ushKsop={ushKsopTarget}
+                    etBtKsop={etBtKsopTarget}
+                  />
                 </div>
               )}
 
+              {/* SLIDE 8: YOR REALIZATION (YELLOW) & PREDICTION (ORANGE) LINE CHARTS */}
               {activeSlide === 8 && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12, padding: "24px 0" }}>
-                  <div style={{ background: "#FFF200", color: "#0F172A", border: `2px solid ${pt.pillHex}`, borderRadius: 10, padding: 16, textAlign: "center", fontWeight: 800 }}>
-                    <div>YOR Realisasi {monthUp}</div>
-                    <div className="mono" style={{ marginTop: 8 }}>Plan: {yorRealPlan.toLocaleString("id-ID")}</div>
-                    <div className="mono">Real: {yorRealActual.toLocaleString("id-ID")}</div>
-                  </div>
-                  <div style={{ background: pt.pillHex, color: pt.pillTextHex, borderRadius: 10, padding: 16, textAlign: "center", fontWeight: 800, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                    <div>STANDAR KSOP</div>
-                    <div className="mono" style={{ fontSize: 24, marginTop: 4 }}>{yorKsopTarget}%</div>
-                  </div>
-                  <div style={{ background: "#FFA800", color: "#0F172A", border: `2px solid ${pt.pillHex}`, borderRadius: 10, padding: 16, textAlign: "center", fontWeight: 800, display: "flex", flexDirection: "column", justifyContent: "center" }}>
-                    <div>YOR Prediksi Bln Depan</div>
-                    <div className="mono" style={{ marginTop: 8 }}>Plan: {yorPredPlan.toLocaleString("id-ID")}</div>
-                  </div>
+                <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center" }}>
+                  <Slide8YorCharts
+                    realValues={yorRealParsed}
+                    predValues={yorPredParsed}
+                    ksopTarget={yorKsopTarget}
+                    monthUp={monthUp}
+                    year={year}
+                    nextMonthLabel={nextMonthLabel}
+                    realPlan={yorRealPlan}
+                    realActual={yorRealActual}
+                    predPlan={yorPredPlan}
+                    borderHex={pt.pillHex}
+                  />
                 </div>
               )}
 
+              {/* SLIDE 9+: INFORMATION (Exact PDF Asymmetric 1+2 Photo & Bottom-Left Tindak Lanjut Layout) */}
               {isInfoSlide && curInfo && (
-                <div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
-                    {[0, 1, 2].map((i) =>
-                      curInfo.photos?.[i] ? (
-                        <div
-                          key={i}
-                          style={{
-                            height: 185,
-                            borderRadius: 10,
-                            background: pt.isDark ? "rgba(15, 23, 42, 0.55)" : "rgba(255, 255, 255, 0.72)",
-                            border: pt.isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(15,23,42,0.12)",
-                            padding: 4,
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            overflow: "hidden",
-                          }}
-                        >
-                          <img
-                            src={curInfo.photos[i]}
-                            alt={`Foto ${i + 1}`}
-                            style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: 7, display: "block" }}
-                          />
-                        </div>
-                      ) : (
-                        <div key={i} style={{ height: 185, borderRadius: 10, border: "2px dashed #64748b", background: "rgba(255,255,255,0.78)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, color: "#475569" }}>
-                          Foto Dokumentasi #{i + 1}
-                        </div>
-                      )
+                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 1.35fr)", gap: 12, alignItems: "center", flex: 1 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                    {curInfo.photos?.[0] ? (
+                      <div
+                        style={{
+                          height: 190,
+                          borderRadius: 8,
+                          background: pt.isDark ? "rgba(15, 23, 42, 0.55)" : "rgba(255, 255, 255, 0.78)",
+                          border: pt.isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(15,23,42,0.14)",
+                          padding: 4,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <img
+                          src={curInfo.photos[0]}
+                          alt="Foto 1"
+                          style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: 6, display: "block" }}
+                        />
+                      </div>
+                    ) : (
+                      <div style={{ height: 190, borderRadius: 8, border: "2px dashed #64748b", background: "rgba(255,255,255,0.78)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11.5, fontWeight: 700, color: "#475569" }}>
+                        Foto Dokumentasi #1
+                      </div>
                     )}
+                    <div
+                      style={{
+                        background: pt.pillHex,
+                        color: pt.pillTextHex,
+                        borderRadius: 20,
+                        padding: "12px 14px",
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        textAlign: "center",
+                        lineHeight: 1.45,
+                        whiteSpace: "pre-line",
+                        minHeight: 105,
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <div style={{ marginBottom: 4 }}>Tindak Lanjut :</div>
+                      <div>{curInfo.followUp}</div>
+                    </div>
                   </div>
-                  <div style={{ marginTop: 14, background: pt.pillHex, color: pt.pillTextHex, borderRadius: 12, padding: 14, fontSize: 13, fontWeight: 700, textAlign: "center", whiteSpace: "pre-line" }}>
-                    Tindak Lanjut : {curInfo.followUp}
+
+                  <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "100%", gap: 10 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: "auto", marginBottom: "auto" }}>
+                      {[1, 2].map((i) =>
+                        curInfo.photos?.[i] ? (
+                          <div
+                            key={i}
+                            style={{
+                              height: 185,
+                              borderRadius: 8,
+                              background: pt.isDark ? "rgba(15, 23, 42, 0.55)" : "rgba(255, 255, 255, 0.78)",
+                              border: pt.isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(15,23,42,0.14)",
+                              padding: 4,
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              overflow: "hidden",
+                            }}
+                          >
+                            <img
+                              src={curInfo.photos[i]}
+                              alt={`Foto ${i + 1}`}
+                              style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: 6, display: "block" }}
+                            />
+                          </div>
+                        ) : (
+                          <div key={i} style={{ height: 185, borderRadius: 8, border: "2px dashed #64748b", background: "rgba(255,255,255,0.78)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11.5, fontWeight: 700, color: "#475569" }}>
+                            Foto Dokumentasi #{i + 1}
+                          </div>
+                        )
+                      )}
+                    </div>
+                    <div style={{ alignSelf: "flex-end" }}>{renderShipGraphic(42)}</div>
                   </div>
                 </div>
               )}
 
+              {/* SLIDE 10 (LAST): THANK YOU — DECORATIVE SHAPES + QR + SHIP */}
               {isThankYouSlide && (
-                <div style={{ padding: "36px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 20 }}>
-                  <div style={{ fontSize: 38, fontWeight: 900, color: pt.titleHex, textShadow: pt.titleShadow }}>
-                    {closingText || "THANK YOU..."}
+                <div style={{ position: "relative", flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: 345, padding: "12px 10px 4px" }}>
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: -16,
+                      left: 96,
+                      width: 56,
+                      height: 56,
+                      borderRadius: "50%",
+                      background: pt.pillHex,
+                      opacity: 0.75,
+                      pointerEvents: "none",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      top: 48,
+                      left: 20,
+                      width: 138,
+                      height: 185,
+                      borderRadius: 24,
+                      background: pt.isDark ? "rgba(255,255,255,0.14)" : "rgba(148,179,209,0.72)",
+                      pointerEvents: "none",
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: "absolute",
+                      bottom: 52,
+                      left: 18,
+                      width: 44,
+                      height: 44,
+                      borderRadius: "50%",
+                      background: "#FFFFFF",
+                      opacity: 0.9,
+                      pointerEvents: "none",
+                    }}
+                  />
+
+                  <div style={{ position: "relative", zIndex: 2, display: "flex", alignItems: "center", justifyContent: "space-between", flex: 1, paddingLeft: 66, paddingRight: 28, gap: 20 }}>
+                    <div style={{ fontSize: 40, fontWeight: 900, color: pt.titleHex, textShadow: pt.titleShadow, letterSpacing: "0.5px" }}>
+                      {closingText || "THANK YOU..."}
+                    </div>
+                    <div
+                      style={{
+                        width: 136,
+                        height: 136,
+                        borderRadius: 8,
+                        background: "#fff",
+                        border: `2px solid ${pt.darkRowHex}`,
+                        padding: 8,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        textAlign: "center",
+                        fontSize: 11,
+                        fontWeight: 800,
+                        color: "#0f2942",
+                        flexShrink: 0,
+                        boxShadow: "0 6px 16px rgba(0,0,0,0.16)",
+                      }}
+                    >
+                      {qrImageData ? (
+                        <img src={qrImageData} alt="QR" style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+                      ) : (
+                        "QR CODE\n(Upload di kanan)"
+                      )}
+                    </div>
                   </div>
-                  <div style={{ width: 140, height: 140, borderRadius: 10, background: "#fff", padding: 8, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", fontSize: 12, fontWeight: 700, color: "#0f2942" }}>
-                    {qrImageData ? <img src={qrImageData} alt="QR" style={{ width: "100%", height: "100%", objectFit: "contain" }} /> : "QR CODE\n(Upload di kanan)"}
+
+                  <div style={{ position: "relative", zIndex: 2, display: "flex", justifyContent: "flex-end" }}>
+                    {renderShipGraphic(54)}
                   </div>
                 </div>
               )}

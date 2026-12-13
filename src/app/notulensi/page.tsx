@@ -2,12 +2,18 @@
 
 import React, { useEffect, useState } from "react";
 import {
+  ArrowLeft,
   Calendar,
   CheckCircle2,
+  ChevronRight,
   Download,
   Edit3,
   FileText,
+  Folder,
+  FolderOpen,
+  FolderPlus,
   Image as ImageIcon,
+  LayoutList,
   MapPin,
   Paperclip,
   Plus,
@@ -252,6 +258,8 @@ function NotulensiContent() {
   const [lineFilter, setLineFilter] = useState("ALL");
   const [yearFilter, setYearFilter] = useState<number | "ALL">("ALL");
   const [search, setSearch] = useState("");
+  const [viewMode, setViewMode] = useState<"folders" | "list">("folders");
+  const [openFolderKey, setOpenFolderKey] = useState<string | null>(null);
   const [toast, setToast] = useState("");
 
   const [editing, setEditing] = useState<(MeetingMinutesInput & { id?: number }) | null>(null);
@@ -283,19 +291,21 @@ function NotulensiContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [yearFilter]);
 
-  const openNewMeeting = () => {
-    const revMonthLabel = MONTH_NAMES_ID[month - 1] || String(month);
-    const nextMonthIdx = month % 12;
-    const nextMonthYear = month === 12 ? year + 1 : year;
+  const openNewMeeting = (targetYear?: number, targetMonth?: number) => {
+    const revYear = targetYear ?? year;
+    const revMonth = targetMonth ?? month;
+    const revMonthLabel = MONTH_NAMES_ID[revMonth - 1] || String(revMonth);
+    const nextMonthIdx = revMonth % 12;
+    const nextMonthYear = revMonth === 12 ? revYear + 1 : revYear;
     const nextMonthLabel = MONTH_NAMES_ID[nextMonthIdx];
     const defaultMeetingDate = `${nextMonthYear}-${String(nextMonthIdx + 1).padStart(2, "0")}-09`;
-    const defLine = "NYK LINE";
+    const defLine = lineFilter !== "ALL" ? lineFilter : "NYK LINE";
     const defComp = defaultCompanyForLine(defLine);
-    const defTitle = `Shipping Line Performance Review ${defComp} for ${revMonthLabel} ${year}`;
+    const defTitle = `Shipping Line Performance Review ${defComp} for ${revMonthLabel} ${revYear}`;
 
     setEditing({
-      review_year: year,
-      review_month: month,
+      review_year: revYear,
+      review_month: revMonth,
       shipping_line: defLine,
       company_name: defComp,
       title: defTitle,
@@ -312,7 +322,7 @@ function NotulensiContent() {
       ],
       sections: [
         {
-          title: `Evaluasi Kinerja Operasional (${revMonthLabel} ${year})`,
+          title: `Evaluasi Kinerja Operasional (${revMonthLabel} ${revYear})`,
           kind: "eval",
           items: [
             { heading: "Aktivitas Kapal dan BOR", body: 'Klik tombol "Tarik Otomatis Kinerja Operasional" di atas untuk mengisi otomatis dari realisasi kapal.' },
@@ -689,20 +699,188 @@ function NotulensiContent() {
     setEditing({ ...editing, sections: next });
   };
 
+  // Group filtered meeting minutes into Monthly Archive Folders (sorted newest month first)
+  const folderMap = new Map<
+    string,
+    {
+      key: string;
+      year: number;
+      month: number;
+      monthName: string;
+      shortMonth: string;
+      docs: MeetingMinutesRecord[];
+    }
+  >();
+  filtered.forEach((m) => {
+    const ry = m.review_year || year;
+    const rm = m.review_month || 1;
+    const key = `${ry}-${String(rm).padStart(2, "0")}`;
+    const existing = folderMap.get(key);
+    if (existing) {
+      existing.docs.push(m);
+    } else {
+      const mName = MONTH_NAMES_ID[rm - 1] || String(rm);
+      folderMap.set(key, {
+        key,
+        year: ry,
+        month: rm,
+        monthName: mName,
+        shortMonth: mName.slice(0, 3).toUpperCase(),
+        docs: [m],
+      });
+    }
+  });
+  const monthlyFolders = Array.from(folderMap.values()).sort((a, b) =>
+    b.year !== a.year ? b.year - a.year : b.month - a.month
+  );
+  const activeFolder = openFolderKey
+    ? monthlyFolders.find((f) => f.key === openFolderKey) || null
+    : null;
+
+  const renderMeetingSheet = (m: MeetingMinutesRecord, sheetIdx: number) => {
+    const revLabel = `${MONTH_NAMES_ID[(m.review_month || 1) - 1] || m.review_month} ${m.review_year}`;
+    const actionSec = m.sections.find((s) => s.kind === "action");
+    const actTotal = actionSec?.items.length || 0;
+    const actDone = actionSec?.items.filter((i) => i.status === "DONE").length || 0;
+    return (
+      <div key={m.id} className="archive-doc-sheet">
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: 1 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span
+                  className="mono"
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    padding: "2px 8px",
+                    borderRadius: 6,
+                    background: "var(--accent-soft)",
+                    color: "var(--accent)",
+                  }}
+                >
+                  DOK #{String(sheetIdx + 1).padStart(2, "0")}
+                </span>
+                <span className="badge badge-info">Pembahasan: {revLabel}</span>
+                <span className="badge badge-neutral">{m.shipping_line}</span>
+                <span className={`badge ${m.status === "FINAL" ? "badge-success" : "badge-warning"}`}>
+                  {m.status === "FINAL" ? "● FINAL" : "● DRAFT"}
+                </span>
+              </div>
+              <h2 style={{ fontSize: 16.5, fontWeight: 800, color: "var(--text-primary)", margin: 0 }}>
+                {m.title}
+              </h2>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 14, fontSize: 12.5, color: "var(--text-secondary)" }}>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <Calendar size={14} /> {m.meeting_day_label || formatIndonesianDayDate(m.meeting_date)} ({m.start_time} – {m.end_time})
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <MapPin size={14} /> {m.location}
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <Users size={14} /> {m.attendees.length} Peserta
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <ImageIcon size={14} /> {m.doc_photos.length} Foto
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                  <Paperclip size={14} /> {m.attachment_photos.length} Lampiran
+                </span>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setPrintView(m)}>
+                <Printer size={14} /> Lihat &amp; Cetak PDF Resmi
+              </button>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => handleExportWord(m)}>
+                <Download size={14} /> Export Word (.doc)
+              </button>
+              {canEditVessels && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() =>
+                      setEditing({
+                        ...m,
+                        attendees: m.attendees.map((a) => ({ ...a })),
+                        sections: m.sections.map((s) => ({
+                          ...s,
+                          items: s.items.map((it) => ({ ...it })),
+                        })),
+                        doc_photos: m.doc_photos.map((p) => ({ ...p })),
+                        attachment_photos: m.attachment_photos.map((p) => ({ ...p })),
+                      })
+                    }
+                  >
+                    <Edit3 size={14} /> Edit
+                  </button>
+                  <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(m.id)}>
+                    <Trash2 size={14} />
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 8,
+              paddingTop: 10,
+              borderTop: "1px solid var(--border)",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {m.sections.map((s, idx) => (
+                <span
+                  key={idx}
+                  style={{
+                    fontSize: 11.5,
+                    padding: "3px 9px",
+                    borderRadius: 7,
+                    background: "var(--bg-surface)",
+                    border: "1px solid var(--border)",
+                    color: "var(--text-secondary)",
+                  }}
+                >
+                  <strong>{idx + 1}.</strong> {s.title} ({s.items.length})
+                </span>
+              ))}
+            </div>
+            {actTotal > 0 && (
+              <span className="badge badge-info mono">
+                Action Items: {actDone}/{actTotal} Tuntas
+              </span>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div style={{ maxWidth: 1480, margin: "0 auto" }}>
       <div className={printView ? "no-print" : undefined}>
         <div className="page-header">
           <div>
-            <h1>Notulensi Rapat (Summary Meeting)</h1>
+            <h1>Arsip Notulensi Rapat (Summary Meeting)</h1>
             <p>
-              Dokumentasi resmi rapat evaluasi bulanan pelayaran PT Indonesia Kendaraan Terminal Tbk — terhubung langsung dengan data realisasi kapal, Near-Miss HSSE, dan siap cetak PDF / Word.
+              Rak arsip map bulanan dokumentasi resmi rapat evaluasi pelayaran PT Indonesia Kendaraan Terminal Tbk — klik setiap map bulan untuk membuka dokumen notulensi di dalamnya.
             </p>
           </div>
           {canEditVessels && (
-            <button type="button" className="btn btn-primary" onClick={openNewMeeting}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => openNewMeeting(activeFolder?.year, activeFolder?.month)}
+            >
               <Plus size={16} />
-              <span>Buat Notulensi Baru</span>
+              <span>{activeFolder ? `Tambah Notulensi ${activeFolder.monthName}` : "Buat Notulensi Baru"}</span>
             </button>
           )}
         </div>
@@ -726,9 +904,9 @@ function NotulensiContent() {
         {/* KPI SUMMARY STRIP */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 14, marginBottom: 18 }}>
           <div className="kpi-card">
-            <div className="kpi-label">Total Notulensi Rapat</div>
-            <div className="kpi-value mono">{items.length}</div>
-            <div className="kpi-sub">Tersimpan permanen di database</div>
+            <div className="kpi-label">Total Map Bulanan</div>
+            <div className="kpi-value mono">{monthlyFolders.length}</div>
+            <div className="kpi-sub">{items.length} dokumen notulensi tersimpan</div>
           </div>
           <div className="kpi-card">
             <div className="kpi-label">Pelayaran Terdokumentasi</div>
@@ -751,7 +929,7 @@ function NotulensiContent() {
           </div>
         </div>
 
-        {/* FILTER & SEARCH BAR */}
+        {/* FILTER, VIEW MODE & SEARCH BAR */}
         <div className="card" style={{ marginBottom: 18 }}>
           <div
             className="card-body"
@@ -765,11 +943,68 @@ function NotulensiContent() {
             }}
           >
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              {/* View Switcher: Rak Map Bulanan vs Semua Daftar */}
+              <div
+                style={{
+                  display: "inline-flex",
+                  padding: 3,
+                  borderRadius: 10,
+                  background: "var(--bg-subtle)",
+                  border: "1px solid var(--border)",
+                  gap: 3,
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode("folders")}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 11px",
+                    borderRadius: 7,
+                    border: "none",
+                    cursor: "pointer",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    background: viewMode === "folders" ? "var(--accent)" : "transparent",
+                    color: viewMode === "folders" ? "#ffffff" : "var(--text-secondary)",
+                  }}
+                >
+                  <Folder size={14} /> Rak Map Bulanan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewMode("list");
+                    setOpenFolderKey(null);
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 11px",
+                    borderRadius: 7,
+                    border: "none",
+                    cursor: "pointer",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    background: viewMode === "list" ? "var(--accent)" : "transparent",
+                    color: viewMode === "list" ? "#ffffff" : "var(--text-secondary)",
+                  }}
+                >
+                  <LayoutList size={14} /> Semua Daftar
+                </button>
+              </div>
+
               <select
                 className="select"
                 style={{ width: "auto" }}
                 value={yearFilter}
-                onChange={(e) => setYearFilter(e.target.value === "ALL" ? "ALL" : Number(e.target.value))}
+                onChange={(e) => {
+                  setYearFilter(e.target.value === "ALL" ? "ALL" : Number(e.target.value));
+                  setOpenFolderKey(null);
+                }}
               >
                 <option value="ALL">Semua Tahun</option>
                 {[2025, 2026, 2027, 2028].map((y) => (
@@ -809,144 +1044,256 @@ function NotulensiContent() {
           </div>
         </div>
 
-        {/* MEETING MINUTES LIST */}
+        {/* ARCHIVE FOLDER CABINET OR OPENED FOLDER OR FLAT LIST */}
         {loading ? (
           <div className="card">
             <div className="card-body" style={{ textAlign: "center", padding: 40, color: "var(--text-muted)" }}>
-              Memuat daftar notulensi rapat...
+              Memuat rak arsip notulensi rapat...
             </div>
           </div>
         ) : !filtered.length ? (
           <div className="card">
             <div className="card-body" style={{ textAlign: "center", padding: 48 }}>
+              <Folder size={40} style={{ opacity: 0.35, marginBottom: 10 }} />
               <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text-primary)" }}>
-                Belum ada notulensi rapat pada filter ini
+                Belum ada map arsip notulensi pada filter ini
               </div>
               <p style={{ color: "var(--text-muted)", marginTop: 6, marginBottom: 16 }}>
-                Buat notulensi rapat bulanan baru dan tarik otomatis ringkasan kinerja kapal &amp; Near-Miss.
+                Buat notulensi rapat bulanan baru — sistem otomatis mengelompokkannya ke dalam map arsip per bulan.
               </p>
               {canEditVessels && (
-                <button type="button" className="btn btn-primary" onClick={openNewMeeting}>
+                <button type="button" className="btn btn-primary" onClick={() => openNewMeeting()}>
                   <Plus size={15} /> Buat Notulensi Baru
                 </button>
               )}
             </div>
           </div>
-        ) : (
+        ) : viewMode === "list" ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-            {filtered.map((m) => {
-              const revLabel = `${MONTH_NAMES_ID[(m.review_month || 1) - 1] || m.review_month} ${m.review_year}`;
-              const actionSec = m.sections.find((s) => s.kind === "action");
-              const actTotal = actionSec?.items.length || 0;
-              const actDone = actionSec?.items.filter((i) => i.status === "DONE").length || 0;
-              return (
-                <div key={m.id} className="card" style={{ marginBottom: 0 }}>
-                  <div className="card-body" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 14, flexWrap: "wrap" }}>
-                      <div style={{ display: "flex", flexDirection: "column", gap: 6, minWidth: 0, flex: 1 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                          <span className="badge badge-info">Pembahasan: {revLabel}</span>
-                          <span className="badge badge-neutral">{m.shipping_line}</span>
-                          <span className={`badge ${m.status === "FINAL" ? "badge-success" : "badge-warning"}`}>
-                            {m.status === "FINAL" ? "● FINAL" : "● DRAFT"}
-                          </span>
-                        </div>
-                        <h2 style={{ fontSize: 17, fontWeight: 800, color: "var(--text-primary)", margin: 0 }}>
-                          {m.title}
-                        </h2>
-                        <div style={{ display: "flex", flexWrap: "wrap", gap: 16, fontSize: 12.5, color: "var(--text-secondary)" }}>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                            <Calendar size={14} /> {m.meeting_day_label || formatIndonesianDayDate(m.meeting_date)} ({m.start_time} – {m.end_time})
-                          </span>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                            <MapPin size={14} /> {m.location}
-                          </span>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                            <Users size={14} /> {m.attendees.length} Peserta
-                          </span>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                            <ImageIcon size={14} /> {m.doc_photos.length} Foto Dokumentasi
-                          </span>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
-                            <Paperclip size={14} /> {m.attachment_photos.length} Lampiran
-                          </span>
-                        </div>
-                      </div>
-
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                        <button type="button" className="btn btn-primary btn-sm" onClick={() => setPrintView(m)}>
-                          <Printer size={14} /> Lihat &amp; Cetak PDF Resmi
-                        </button>
-                        <button type="button" className="btn btn-outline btn-sm" onClick={() => handleExportWord(m)}>
-                          <Download size={14} /> Export Word (.doc)
-                        </button>
-                        {canEditVessels && (
-                          <>
-                            <button
-                              type="button"
-                              className="btn btn-outline btn-sm"
-                              onClick={() =>
-                                setEditing({
-                                  ...m,
-                                  attendees: m.attendees.map((a) => ({ ...a })),
-                                  sections: m.sections.map((s) => ({
-                                    ...s,
-                                    items: s.items.map((it) => ({ ...it })),
-                                  })),
-                                  doc_photos: m.doc_photos.map((p) => ({ ...p })),
-                                  attachment_photos: m.attachment_photos.map((p) => ({ ...p })),
-                                })
-                              }
-                            >
-                              <Edit3 size={14} /> Edit
-                            </button>
-                            <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(m.id)}>
-                              <Trash2 size={14} />
-                            </button>
-                          </>
-                        )}
-                      </div>
+            {filtered.map((m, idx) => renderMeetingSheet(m, idx))}
+          </div>
+        ) : activeFolder ? (
+          /* OPENED ARCHIVE FOLDER INTERIOR */
+          <div className="archive-open-shell">
+            <div className="archive-open-header">
+              <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setOpenFolderKey(null)}
+                >
+                  <ArrowLeft size={14} /> Kembali ke Rak Map
+                </button>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <div
+                    style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 10,
+                      background: "var(--accent-soft)",
+                      color: "var(--accent)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <FolderOpen size={20} />
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 16, fontWeight: 900, color: "var(--text-primary)" }}>
+                      Map Arsip — {activeFolder.monthName} {activeFolder.year}
                     </div>
-
-                    {/* SECTION OUTLINE CHIPS */}
-                    <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: 8,
-                        paddingTop: 12,
-                        borderTop: "1px solid var(--border)",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                      }}
-                    >
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                        {m.sections.map((s, idx) => (
-                          <span
-                            key={idx}
-                            style={{
-                              fontSize: 12,
-                              padding: "4px 10px",
-                              borderRadius: 8,
-                              background: "var(--bg-subtle)",
-                              border: "1px solid var(--border)",
-                              color: "var(--text-secondary)",
-                            }}
-                          >
-                            <strong>{idx + 1}.</strong> {s.title} ({s.items.length})
-                          </span>
-                        ))}
-                      </div>
-                      {actTotal > 0 && (
-                        <span className="badge badge-info mono">
-                          Action Items: {actDone}/{actTotal} Tuntas
-                        </span>
-                      )}
+                    <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                      Berisi <strong className="mono">{activeFolder.docs.length}</strong> dokumen notulensi rapat evaluasi pelayaran
                     </div>
                   </div>
                 </div>
-              );
-            })}
+              </div>
+
+              {canEditVessels && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => openNewMeeting(activeFolder.year, activeFolder.month)}
+                >
+                  <Plus size={14} /> Tambah Notulensi ke Map {activeFolder.monthName}
+                </button>
+              )}
+            </div>
+
+            <div style={{ padding: 18, display: "flex", flexDirection: "column", gap: 14 }}>
+              {activeFolder.docs.map((m, idx) => renderMeetingSheet(m, idx))}
+            </div>
+          </div>
+        ) : (
+          /* MONTHLY ARCHIVE FOLDER SHELF (RAK ARSIP MAP BULANAN) */
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10, padding: "0 2px" }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: "var(--text-secondary)", display: "flex", alignItems: "center", gap: 6 }}>
+                <Folder size={15} />
+                <span>Rak Arsip Map Bulanan ({monthlyFolders.length} Map • Klik map untuk membuka isinya)</span>
+              </div>
+            </div>
+
+            <div className="archive-shelf-grid">
+              {monthlyFolders.map((folder) => {
+                const lines = Array.from(new Set(folder.docs.map((d) => d.shipping_line)));
+                const finalCount = folder.docs.filter((d) => d.status === "FINAL").length;
+                const folderActions = folder.docs.flatMap((d) =>
+                  d.sections.filter((s) => s.kind === "action").flatMap((s) => s.items)
+                );
+                const folderDone = folderActions.filter((a) => a.status === "DONE").length;
+                const donePct = folderActions.length ? Math.round((folderDone / folderActions.length) * 100) : 100;
+                const latestTitle = folder.docs[0]?.title || "";
+
+                return (
+                  <button
+                    key={folder.key}
+                    type="button"
+                    className="archive-folder-card"
+                    onClick={() => setOpenFolderKey(folder.key)}
+                  >
+                    <div className="archive-folder-back">
+                      {/* Folder Index Tab */}
+                      <div className="archive-folder-tab">
+                        <Folder size={11} />
+                        <span>ARSIP • {folder.shortMonth} {folder.year}</span>
+                      </div>
+
+                      {/* Peeking Document Sheets Inside Folder */}
+                      <div className="archive-folder-sheets" aria-hidden="true">
+                        <div className="archive-sheet-peek s2" />
+                        <div className="archive-sheet-peek s1">
+                          <div style={{ height: 3, width: "55%", borderRadius: 2, background: "#94a3b8", opacity: 0.65 }} />
+                          <div style={{ height: 2.5, width: "80%", borderRadius: 2, background: "#cbd5e1", marginTop: 4 }} />
+                        </div>
+                      </div>
+
+                      {/* Front Executive Folder Cover */}
+                      <div className="archive-folder-front">
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                          <div>
+                            <div style={{ fontSize: 10.5, fontWeight: 800, letterSpacing: "0.7px", opacity: 0.72, textTransform: "uppercase" }}>
+                              MAP NOTULENSI RAPAT
+                            </div>
+                            <div style={{ fontSize: 20, fontWeight: 900, lineHeight: 1.2, marginTop: 3 }}>
+                              {folder.monthName} {folder.year}
+                            </div>
+                          </div>
+                          <span
+                            className="mono"
+                            style={{
+                              padding: "4px 9px",
+                              borderRadius: 999,
+                              fontSize: 11.5,
+                              fontWeight: 900,
+                              background: "rgba(56, 189, 248, 0.22)",
+                              border: "1px solid rgba(125, 211, 252, 0.4)",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {folder.docs.length} Dokumen
+                          </span>
+                        </div>
+
+                        {/* Latest Meeting Preview Line */}
+                        <div
+                          style={{
+                            marginTop: 10,
+                            fontSize: 11.5,
+                            opacity: 0.85,
+                            lineHeight: 1.4,
+                            display: "-webkit-box",
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: "vertical",
+                            overflow: "hidden",
+                            minHeight: 32,
+                          }}
+                        >
+                          {latestTitle}
+                        </div>
+
+                        {/* Shipping Line Badges inside this Folder */}
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 10 }}>
+                          {lines.slice(0, 4).map((ln) => (
+                            <span
+                              key={ln}
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 800,
+                                padding: "2px 7px",
+                                borderRadius: 6,
+                                background: "rgba(255,255,255,0.14)",
+                                border: "1px solid rgba(255,255,255,0.22)",
+                              }}
+                            >
+                              {ln}
+                            </span>
+                          ))}
+                          {lines.length > 4 && (
+                            <span style={{ fontSize: 10, fontWeight: 700, opacity: 0.75 }}>
+                              +{lines.length - 4} lainnya
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Action Items Mini Progress & Footer */}
+                        <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.14)" }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5, opacity: 0.85, marginBottom: 5 }}>
+                            <span>
+                              Final: <strong className="mono">{finalCount}/{folder.docs.length}</strong>
+                            </span>
+                            <span>
+                              Action: <strong className="mono">{folderDone}/{folderActions.length}</strong>
+                            </span>
+                          </div>
+                          <div style={{ height: 5, borderRadius: 999, background: "rgba(255,255,255,0.16)", overflow: "hidden" }}>
+                            <div
+                              style={{
+                                width: `${donePct}%`,
+                                height: "100%",
+                                borderRadius: 999,
+                                background: donePct === 100 ? "#10B981" : "#38BDF8",
+                              }}
+                            />
+                          </div>
+                          <div
+                            style={{
+                              marginTop: 10,
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              fontSize: 11.5,
+                              fontWeight: 800,
+                            }}
+                          >
+                            <span style={{ opacity: 0.72, fontSize: 10.5 }}>PT IKT Tbk • RENDAL</span>
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                              Buka Map <ChevronRight size={14} />
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+
+              {/* Quick Create New Folder / Meeting Minute Card */}
+              {canEditVessels && (
+                <button
+                  type="button"
+                  className="archive-folder-add"
+                  onClick={() => openNewMeeting()}
+                >
+                  <FolderPlus size={28} />
+                  <div style={{ fontSize: 14, fontWeight: 800 }}>Buat Notulensi / Map Baru</div>
+                  <div style={{ fontSize: 12, opacity: 0.8, maxWidth: 210 }}>
+                    Otomatis masuk ke map arsip sesuai bulan pembahasan rapat.
+                  </div>
+                </button>
+              )}
+            </div>
           </div>
         )}
 

@@ -32,14 +32,18 @@ export function ExcelKegiatanChart({ items, title }: { items: KegiatanItem[]; ti
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   if (!items.length) return <div style={{ color: "var(--text-muted)", padding: 32, textAlign: "center" }}>Belum ada data.</div>;
 
-  const colW = Math.max(118, Math.min(165, Math.floor(880 / items.length)));
-  const padL = 112, padR = 24, padT = 58, plotH = 210;
+  const padL = 112, padR = 28, padT = 52, plotH = 205;
+  const minPlotW = 920;
+  const naturalColW = items.length <= 6 ? Math.floor(minPlotW / items.length) : 138;
+  const colW = Math.max(122, naturalColW);
+  const plotW = Math.max(minPlotW, items.length * colW);
+  const effectiveColW = plotW / items.length;
   const baseY = padT + plotH;
   const tblY = baseY + 14;
   const hdrH = items.some((x) => splitVesselLabel(x.name)[1]) ? 44 : 34;
   const tableTop = tblY + hdrH;
   const rowH = 30;
-  const W = padL + items.length * colW + padR;
+  const W = padL + plotW + padR;
   const H = tableTop + rowH * 3 + 14;
   const rawMax = Math.max(100, ...items.map((x) => Math.max(x.disc, x.load, x.total)));
   const stepTick = Math.pow(10, Math.floor(Math.log10(rawMax))) / 2;
@@ -48,7 +52,17 @@ export function ExcelKegiatanChart({ items, title }: { items: KegiatanItem[]; ti
 
   return (
     <div className="excel-chart-stage" style={{ position: "relative" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: Math.min(W, 560), height: "auto", display: "block" }}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        style={{
+          width: "100%",
+          minWidth: Math.min(W, 680),
+          maxHeight: 410,
+          height: "auto",
+          display: "block",
+          margin: "0 auto",
+        }}
+      >
         <defs>
           <linearGradient id="nxGBar1" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--nx-bar1)" />
@@ -90,10 +104,10 @@ export function ExcelKegiatanChart({ items, title }: { items: KegiatanItem[]; ti
         ))}
 
         {items.map((it, i) => {
-          const x0 = padL + i * colW;
-          const cx = x0 + colW / 2;
-          const bw = Math.min(22, Math.floor((colW - 28) / 3));
-          const gap = 5;
+          const x0 = padL + i * effectiveColW;
+          const cx = x0 + effectiveColW / 2;
+          const bw = Math.min(26, Math.max(14, Math.floor((effectiveColW - 36) / 3)));
+          const gap = 6;
           const hD = (it.disc / maxV) * plotH;
           const hL = (it.load / maxV) * plotH;
           const hT = (it.total / maxV) * plotH;
@@ -152,9 +166,10 @@ export function ExcelLineChart({
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   if (!items.length) return <div style={{ color: "var(--text-muted)", padding: 32, textAlign: "center" }}>Belum ada data.</div>;
 
-  const colW = Math.max(76, Math.min(115, Math.floor(500 / items.length)));
-  const padL = 52, padR = 88, padT = 60, plotH = 200, padB = 54;
-  const plotW = items.length * colW;
+  const padL = 52, padR = 88, padT = 56, plotH = 195, padB = 54;
+  const minPlotW = 460;
+  const plotW = Math.max(minPlotW, items.length * 88);
+  const colW = plotW / items.length;
   const W = padL + plotW + padR;
   const H = padT + plotH + padB;
 
@@ -180,15 +195,25 @@ export function ExcelLineChart({
       splinePath += ` C ${midX} ${prev.y.toFixed(1)}, ${midX} ${p.y.toFixed(1)}, ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
     }
   });
-  const areaPath = pts.length
-    ? `${splinePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
-    : "";
-  const ksopLine = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${ksopY.toFixed(1)}`).join(" ");
+  const areaPath =
+    pts.length > 1
+      ? `${splinePath} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+      : "";
   const gradId = `nxArea_${field}`;
 
   return (
     <div className="excel-chart-stage" style={{ position: "relative" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: Math.min(W, 380), height: "auto", display: "block" }}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        style={{
+          width: "100%",
+          minWidth: Math.min(W, 420),
+          maxHeight: 330,
+          height: "auto",
+          display: "block",
+          margin: "0 auto",
+        }}
+      >
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={lineColor} stopOpacity="0.32" />
@@ -206,9 +231,11 @@ export function ExcelLineChart({
           );
         })}
 
-        <path d={areaPath} fill={`url(#${gradId})`} />
-        <path d={ksopLine} fill="none" stroke="var(--nx-ksop)" strokeWidth="2.6" strokeDasharray="6 4" />
-        <path d={splinePath} fill="none" stroke={lineColor} strokeWidth="3.2" strokeLinecap="round" />
+        {areaPath && <path d={areaPath} fill={`url(#${gradId})`} />}
+        <line x1={padL} y1={ksopY} x2={padL + plotW} y2={ksopY} stroke="var(--nx-ksop)" strokeWidth="2.4" strokeDasharray="6 4" />
+        {pts.length > 1 && (
+          <path d={splinePath} fill="none" stroke={lineColor} strokeWidth="3.2" strokeLinecap="round" />
+        )}
 
         {pts.map((p, i) => {
           const [l1, l2] = splitVesselLabel(p.name);
