@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Plus, Printer, Save, Trash2 } from "lucide-react";
 import { useAppContext } from "./AppShell";
+import VesselBeritaAcaraPrint from "./VesselBeritaAcaraPrint";
 import {
   computeVesselKPI,
   formatDurationHM,
@@ -124,6 +125,7 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
   const [masterStatuses, setMasterStatuses] = useState<MasterStatus[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [printOpen, setPrintOpen] = useState(false);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   useEffect(() => {
@@ -331,7 +333,8 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
   const ro = !canEditVessels;
 
   return (
-    <form onSubmit={handleSave}>
+    <>
+    <form onSubmit={handleSave} className={printOpen ? "no-print" : undefined}>
       <div className="page-header no-print">
         <div>
           <Link
@@ -366,7 +369,7 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
           <button
             type="button"
             className="btn btn-outline"
-            onClick={() => window.print()}
+            onClick={() => setPrintOpen(true)}
           >
             <Printer size={15} />
             <span>Cetak Berita Acara</span>
@@ -377,16 +380,6 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
               <span>{saving ? "Menyimpan..." : "Simpan Sheet Kapal"}</span>
             </button>
           )}
-        </div>
-      </div>
-
-      {/* Print-only header */}
-      <div className="print-only" style={{ marginBottom: 14, borderBottom: "2px solid #0f2942", paddingBottom: 8 }}>
-        <div style={{ fontSize: 16, fontWeight: 700, color: "#0f2942" }}>
-          BERITA ACARA RENCANA & REALISASI PENYANDARAN KAPAL
-        </div>
-        <div style={{ fontSize: 12, color: "#475569" }}>
-          {form.vessel_name} • Voyage {form.voyage} • {form.shipping_line} / {form.shipping_agent}
         </div>
       </div>
 
@@ -1183,30 +1176,16 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
           </div>
         </div>
       </div>
-
-      {/* PRINT SIGNATURE BLOCK */}
-      <div className="print-only">
-        <div style={{ marginTop: 18, fontSize: 12 }}>
-          TANJUNG PRIOK, {form.realization_date || form.atd_date || "...................."}
-        </div>
-        <div className="signature-grid">
-          <div className="signature-box">
-            <div style={{ fontWeight: 700 }}>STEVEDORING COMPANY</div>
-            <div className="signature-space" />
-            <div>( {form.stevedoring || "............................"} )</div>
-          </div>
-          <div className="signature-box">
-            <div style={{ fontWeight: 700 }}>PELAYARAN / AGEN</div>
-            <div className="signature-space" />
-            <div>( {form.shipping_agent || "............................"} )</div>
-          </div>
-          <div className="signature-box">
-            <div style={{ fontWeight: 700 }}>DBM. PERENCANAAN & PENGENDALIAN</div>
-            <div className="signature-space" />
-            <div>( .................................... )</div>
-          </div>
-        </div>
-      </div>
     </form>
+
+    {printOpen && (
+      <VesselBeritaAcaraPrint
+        form={form}
+        kpi={kpi}
+        enrichedLogs={enrichedLogs}
+        onClose={() => setPrintOpen(false)}
+      />
+    )}
+    </>
   );
 }
