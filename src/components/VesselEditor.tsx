@@ -381,19 +381,12 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
       </div>
 
       {/* Print-only header */}
-      <div className="print-only" style={{ marginBottom: 12, borderBottom: "2px solid #0f2942", paddingBottom: 8 }}>
-        <div style={{ fontSize: 9, fontWeight: 800, color: "#1d4ed8", letterSpacing: "0.08em", textTransform: "uppercase" }}>
-          PT INDONESIA KENDARAAN TERMINAL Tbk (IPCC) — TERMINAL KENDARAAN TANJUNG PRIOK
+      <div className="print-only" style={{ marginBottom: 14, borderBottom: "2px solid #0f2942", paddingBottom: 8 }}>
+        <div style={{ fontSize: 16, fontWeight: 700, color: "#0f2942" }}>
+          BERITA ACARA RENCANA & REALISASI PENYANDARAN KAPAL
         </div>
-        <div style={{ fontSize: 15, fontWeight: 800, color: "#0f2942", marginTop: 2 }}>
-          BERITA ACARA RENCANA &amp; REALISASI PENYANDARAN KAPAL
-        </div>
-        <div style={{ fontSize: 10, color: "#334155", marginTop: 3 }}>
-          <strong>{form.vessel_name || "-"}</strong> • Voyage <strong className="mono">{form.voyage || "-"}</strong> •{" "}
-          {form.shipping_line || "-"} / {form.shipping_agent || "-"} • Periode{" "}
-          <strong>
-            {MONTH_NAMES_ID[(form.period_month || 1) - 1]} {form.period_year}
-          </strong>
+        <div style={{ fontSize: 12, color: "#475569" }}>
+          {form.vessel_name} • Voyage {form.voyage} • {form.shipping_line} / {form.shipping_agent}
         </div>
       </div>
 
@@ -617,13 +610,12 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
               <label style={{ margin: 0 }}>Tgl Rapat:</label>
               <input
                 type="date"
-                className="input input-sm mono no-print"
+                className="input input-sm mono"
                 style={{ width: 140 }}
                 value={form.meeting_date || ""}
                 disabled={ro}
                 onChange={(e) => setField("meeting_date", e.target.value || null)}
               />
-              <span className="print-only-inline mono" style={{ fontWeight: 700 }}>{form.meeting_date || "-"}</span>
             </div>
           </div>
           <div className="card-body" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -647,26 +639,20 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                 }}
               >
                 <label style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-secondary)" }}>{label}</label>
-                <div>
-                  <input
-                    type="date"
-                    className="input input-sm mono no-print"
-                    value={form[dKey] || ""}
-                    disabled={ro}
-                    onChange={(e) => setField(dKey, e.target.value || null)}
-                  />
-                  <span className="print-only-inline mono">{form[dKey] || "-"}</span>
-                </div>
-                <div>
-                  <input
-                    type="time"
-                    className="input input-sm mono no-print"
-                    value={form[tKey] || ""}
-                    disabled={ro}
-                    onChange={(e) => setField(tKey, e.target.value || null)}
-                  />
-                  <span className="print-only-inline mono">{form[tKey] || "-"}</span>
-                </div>
+                <input
+                  type="date"
+                  className="input input-sm mono"
+                  value={form[dKey] || ""}
+                  disabled={ro}
+                  onChange={(e) => setField(dKey, e.target.value || null)}
+                />
+                <input
+                  type="time"
+                  className="input input-sm mono"
+                  value={form[tKey] || ""}
+                  disabled={ro}
+                  onChange={(e) => setField(tKey, e.target.value || null)}
+                />
               </div>
             ))}
           </div>
@@ -679,13 +665,12 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
               <label style={{ margin: 0 }}>Tgl Realisasi:</label>
               <input
                 type="date"
-                className="input input-sm mono no-print"
+                className="input input-sm mono"
                 style={{ width: 140 }}
                 value={form.realization_date || ""}
                 disabled={ro}
                 onChange={(e) => setField("realization_date", e.target.value || null)}
               />
-              <span className="print-only-inline mono" style={{ fontWeight: 700 }}>{form.realization_date || "-"}</span>
             </div>
           </div>
           <div className="card-body" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -708,26 +693,20 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                 }}
               >
                 <label style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-secondary)" }}>{label}</label>
-                <div>
-                  <input
-                    type="date"
-                    className="input input-sm mono no-print"
-                    value={form[dKey] || ""}
-                    disabled={ro}
-                    onChange={(e) => setField(dKey, e.target.value || null)}
-                  />
-                  <span className="print-only-inline mono">{form[dKey] || "-"}</span>
-                </div>
-                <div>
-                  <input
-                    type="time"
-                    className="input input-sm mono no-print"
-                    value={form[tKey] || ""}
-                    disabled={ro}
-                    onChange={(e) => setField(tKey, e.target.value || null)}
-                  />
-                  <span className="print-only-inline mono">{form[tKey] || "-"}</span>
-                </div>
+                <input
+                  type="date"
+                  className="input input-sm mono"
+                  value={form[dKey] || ""}
+                  disabled={ro}
+                  onChange={(e) => setField(dKey, e.target.value || null)}
+                />
+                <input
+                  type="time"
+                  className="input input-sm mono"
+                  value={form[tKey] || ""}
+                  disabled={ro}
+                  onChange={(e) => setField(tKey, e.target.value || null)}
+                />
               </div>
             ))}
 
@@ -735,7 +714,7 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
               <div className="field">
                 <label>Status Sandar</label>
                 <select
-                  className="select input-sm no-print"
+                  className="select input-sm"
                   value={form.status_sandar}
                   disabled={ro}
                   onChange={(e) => setField("status_sandar", e.target.value)}
@@ -746,12 +725,11 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                     </option>
                   ))}
                 </select>
-                <span className="print-only-inline" style={{ fontWeight: 700 }}>{form.status_sandar || "-"}</span>
               </div>
               <div className="field">
                 <label>Status Tolak</label>
                 <select
-                  className="select input-sm no-print"
+                  className="select input-sm"
                   value={form.status_tolak}
                   disabled={ro}
                   onChange={(e) => setField("status_tolak", e.target.value)}
@@ -762,7 +740,6 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                     </option>
                   ))}
                 </select>
-                <span className="print-only-inline" style={{ fontWeight: 700 }}>{form.status_tolak || "-"}</span>
               </div>
             </div>
           </div>
@@ -821,25 +798,23 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                       <input
                         type="number"
                         min={0}
-                        className="input input-sm mono no-print"
-                        style={{ width: 96, textAlign: "right" }}
+                        className="input input-sm mono"
+                        style={{ width: "100%", maxWidth: 90, minWidth: 54, textAlign: "right" }}
                         value={pd}
                         disabled={ro}
                         onChange={(e) => setField(pdKey, Number(e.target.value) as never)}
                       />
-                      <span className="print-only-inline mono">{pd.toLocaleString("id-ID")}</span>
                     </td>
                     <td className="right">
                       <input
                         type="number"
                         min={0}
-                        className="input input-sm mono no-print"
-                        style={{ width: 96, textAlign: "right" }}
+                        className="input input-sm mono"
+                        style={{ width: "100%", maxWidth: 90, minWidth: 54, textAlign: "right" }}
                         value={pl}
                         disabled={ro}
                         onChange={(e) => setField(plKey, Number(e.target.value) as never)}
                       />
-                      <span className="print-only-inline mono">{pl.toLocaleString("id-ID")}</span>
                     </td>
                     <td className="right mono" style={{ fontWeight: 600 }}>
                       {(pd + pl).toLocaleString("id-ID")}
@@ -848,25 +823,23 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                       <input
                         type="number"
                         min={0}
-                        className="input input-sm mono no-print"
-                        style={{ width: 96, textAlign: "right" }}
+                        className="input input-sm mono"
+                        style={{ width: "100%", maxWidth: 90, minWidth: 54, textAlign: "right" }}
                         value={ad}
                         disabled={ro}
                         onChange={(e) => setField(adKey, Number(e.target.value) as never)}
                       />
-                      <span className="print-only-inline mono">{ad.toLocaleString("id-ID")}</span>
                     </td>
                     <td className="right">
                       <input
                         type="number"
                         min={0}
-                        className="input input-sm mono no-print"
-                        style={{ width: 96, textAlign: "right" }}
+                        className="input input-sm mono"
+                        style={{ width: "100%", maxWidth: 90, minWidth: 54, textAlign: "right" }}
                         value={al}
                         disabled={ro}
                         onChange={(e) => setField(alKey, Number(e.target.value) as never)}
                       />
-                      <span className="print-only-inline mono">{al.toLocaleString("id-ID")}</span>
                     </td>
                     <td className="right mono" style={{ fontWeight: 700, color: "var(--text-primary)" }}>
                       {(ad + al).toLocaleString("id-ID")}
@@ -891,7 +864,7 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
       </div>
 
       {/* SECTION 4: LOG KEGIATAN KAPAL (NOT / IT) */}
-      <div className="card card-allow-break print-page-break">
+      <div className="card">
         <div className="card-header">
           <div>
             <div className="card-title">4. Log Kegiatan Kapal (Perhitungan NOT + IT Otomatis)</div>
@@ -936,46 +909,42 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                     <td>
                       <input
                         type="date"
-                        className="input input-sm mono no-print"
+                        className="input input-sm mono"
                         value={log.start_date || ""}
                         disabled={ro}
                         onChange={(e) => updateActivityRow(idx, { start_date: e.target.value || null })}
                       />
-                      <span className="print-only-inline mono">{log.start_date || "-"}</span>
                     </td>
                     <td>
                       <input
                         type="time"
-                        className="input input-sm mono no-print"
+                        className="input input-sm mono"
                         value={log.start_time || ""}
                         disabled={ro}
                         onChange={(e) => updateActivityRow(idx, { start_time: e.target.value || null })}
                       />
-                      <span className="print-only-inline mono">{log.start_time || "-"}</span>
                     </td>
                     <td>
                       <input
                         type="date"
-                        className="input input-sm mono no-print"
+                        className="input input-sm mono"
                         value={log.end_date || ""}
                         disabled={ro}
                         onChange={(e) => updateActivityRow(idx, { end_date: e.target.value || null })}
                       />
-                      <span className="print-only-inline mono">{log.end_date || "-"}</span>
                     </td>
                     <td>
                       <input
                         type="time"
-                        className="input input-sm mono no-print"
+                        className="input input-sm mono"
                         value={log.end_time || ""}
                         disabled={ro}
                         onChange={(e) => updateActivityRow(idx, { end_time: e.target.value || null })}
                       />
-                      <span className="print-only-inline mono">{log.end_time || "-"}</span>
                     </td>
                     <td>
                       <select
-                        className="select input-sm no-print"
+                        className="select input-sm"
                         value={log.activity_name}
                         disabled={ro}
                         onChange={(e) => updateActivityRow(idx, { activity_name: e.target.value })}
@@ -989,7 +958,6 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                           </option>
                         ))}
                       </select>
-                      <span className="print-only-inline">{log.activity_name || "-"}</span>
                     </td>
                     <td className="center">
                       <span
@@ -1162,42 +1130,38 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                     <tr key={idx}>
                       <td>
                         <input
-                          className="input input-sm no-print"
+                          className="input input-sm"
                           value={doc.maker}
                           disabled={ro}
                           placeholder="TMMIN / ADM..."
                           onChange={(e) => updateDocRow(idx, { maker: e.target.value })}
                         />
-                        <span className="print-only-inline">{doc.maker || "-"}</span>
                       </td>
                       <td>
                         <input
-                          className="input input-sm mono no-print"
+                          className="input input-sm mono"
                           value={doc.npe_time}
                           disabled={ro}
                           placeholder="HH:MM"
                           onChange={(e) => updateDocRow(idx, { npe_time: e.target.value })}
                         />
-                        <span className="print-only-inline mono">{doc.npe_time || "-"}</span>
                       </td>
                       <td>
                         <input
-                          className="input input-sm mono no-print"
+                          className="input input-sm mono"
                           value={doc.vin_list_time}
                           disabled={ro}
                           placeholder="HH:MM"
                           onChange={(e) => updateDocRow(idx, { vin_list_time: e.target.value })}
                         />
-                        <span className="print-only-inline mono">{doc.vin_list_time || "-"}</span>
                       </td>
                       <td>
                         <input
-                          className="input input-sm no-print"
+                          className="input input-sm"
                           value={doc.remarks}
                           disabled={ro}
                           onChange={(e) => updateDocRow(idx, { remarks: e.target.value })}
                         />
-                        <span className="print-only-inline">{doc.remarks || "-"}</span>
                       </td>
                       {canEditVessels && (
                         <td className="center no-print">

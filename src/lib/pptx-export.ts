@@ -1250,7 +1250,7 @@ export async function generatePerformancePptxBuffer(
     const photos = isl.photos || [];
     slots.forEach((slot, idx) => {
       if (photos[idx]) {
-        sInfo.addImage({ data: photos[idx], ...slot, sizing: { type: "cover", w: slot.w, h: slot.h } });
+        sInfo.addImage({ data: photos[idx], ...slot, sizing: { type: "contain", w: slot.w, h: slot.h } });
       } else {
         sInfo.addShape(pptx.ShapeType.rect, {
           ...slot,

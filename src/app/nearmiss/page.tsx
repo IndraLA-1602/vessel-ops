@@ -715,13 +715,13 @@ function NearMissContent() {
                 Belum ada laporan Near-Miss yang sesuai filter pada tahun {year}.
               </div>
             ) : (
-              <div className="nm-vtimeline">
-                {/* CONTINUOUS VERTICAL CENTER SPINE */}
-                <div className="nm-vtimeline-spine" aria-hidden="true" />
-                <div className="nm-vtimeline-rows">
+              <div className="nm-vertical-wrap">
+                {/* Center Vertical Spine (Desktop) */}
+                <div className="nm-vertical-spine" aria-hidden="true" />
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
                   {activeBuckets.map((b, idx) => {
                     const isOdd = idx % 2 === 0;
-                    const nodeCol = b.constraints > 0 ? "#E11D48" : b.pct === 100 ? "#10B981" : "#2563EB";
                     const milestoneCard = (
                       <div
                         style={{
@@ -732,6 +732,8 @@ function NearMissContent() {
                           display: "flex",
                           flexDirection: "column",
                           gap: 10,
+                          boxShadow: "0 12px 26px -10px rgba(37,99,235,0.45)",
+                          border: "1px solid rgba(147,197,253,0.4)",
                         }}
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
@@ -782,7 +784,7 @@ function NearMissContent() {
                         style={{
                           borderRadius: 14,
                           padding: 16,
-                          border: "2px solid rgba(56,189,248,0.42)",
+                          border: "2px solid rgba(59,130,246,0.55)",
                           background: "var(--bg-subtle)",
                           display: "flex",
                           flexDirection: "column",
@@ -790,7 +792,7 @@ function NearMissContent() {
                         }}
                       >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                          <strong style={{ fontSize: 13, color: "var(--info)" }}>PERIODE RAPAT: {b.mName.toUpperCase()} {year}</strong>
+                          <strong style={{ fontSize: 13, color: "#38BDF8" }}>PERIODE RAPAT: {b.mName.toUpperCase()} {year}</strong>
                           <strong className="mono" style={{ fontSize: 13, color: b.pct === 100 ? "#10B981" : "#F59E0B" }}>
                             {b.pct}% Tuntas
                           </strong>
@@ -827,30 +829,40 @@ function NearMissContent() {
                     );
 
                     return (
-                      <div key={b.mNum} className="nm-vtimeline-row">
-                        <div className="nm-vtimeline-col">{isOdd ? milestoneCard : statsCard}</div>
-                        <div className="nm-vtimeline-center">
-                          <span className="nm-vtimeline-arm" aria-hidden="true" />
+                      <div key={b.mNum} className="nm-vertical-row">
+                        <div>{isOdd ? milestoneCard : statsCard}</div>
+                        <div style={{ display: "flex", justifyContent: "center", position: "relative", zIndex: 2 }}>
                           <div
-                            className="mono nm-vtimeline-dot"
+                            className="mono"
                             style={{
-                              background: nodeCol,
-                              boxShadow: `0 4px 14px ${b.constraints > 0 ? "rgba(225,29,72,0.4)" : b.pct === 100 ? "rgba(16,185,129,0.4)" : "rgba(37,99,235,0.42)"}`,
+                              width: 46,
+                              height: 46,
+                              borderRadius: "50%",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              fontWeight: 900,
+                              fontSize: 16,
+                              color: "#FFFFFF",
+                              background: b.constraints > 0 ? "#E11D48" : b.pct === 100 ? "#10B981" : "#2563EB",
+                              border: "4px solid var(--bg-surface)",
+                              boxShadow: "0 6px 16px rgba(37,99,235,0.45)",
                             }}
                           >
                             {idx + 1}
                           </div>
-                          <span className="nm-vtimeline-arm nm-vtimeline-arm-right" aria-hidden="true" />
                         </div>
-                        <div className="nm-vtimeline-col">{isOdd ? statsCard : milestoneCard}</div>
+                        <div>{isOdd ? statsCard : milestoneCard}</div>
                       </div>
                     );
                   })}
                 </div>
 
-                {/* BOTTOM SUMMARY BANNER */}
+                {/* BOTTOM SUMMARY BANNER ACROSS CENTER SPINE */}
                 <div
                   style={{
+                    position: "relative",
+                    zIndex: 2,
                     marginTop: 22,
                     marginInline: "auto",
                     maxWidth: 680,
@@ -858,6 +870,8 @@ function NearMissContent() {
                     borderRadius: 14,
                     textAlign: "center",
                     background: "linear-gradient(135deg,#1D4ED8,#0284C7)",
+                    border: "1px solid rgba(147,197,253,0.45)",
+                    boxShadow: "0 14px 28px -10px rgba(2,132,199,0.55)",
                     color: "#FFFFFF",
                   }}
                 >
@@ -986,7 +1000,28 @@ function NearMissContent() {
                     </p>
                   )}
                   {detailItem.before_photo && (
-                    <img src={detailItem.before_photo} alt="Before" style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 8, marginTop: 10 }} />
+                    <div style={{ marginTop: 12 }}>
+                      <div style={{ fontSize: 11.5, fontWeight: 700, color: "var(--text-muted)", marginBottom: 6 }}>
+                        Foto Temuan (Before):
+                      </div>
+                      <div
+                        style={{
+                          borderRadius: 10,
+                          border: "1px solid var(--border)",
+                          background: "var(--bg-canvas)",
+                          padding: 6,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <img
+                          src={detailItem.before_photo}
+                          alt="Foto Temuan (Before)"
+                          style={{ width: "100%", maxHeight: 320, height: "auto", objectFit: "contain", borderRadius: 6, display: "block" }}
+                        />
+                      </div>
+                    </div>
                   )}
                 </div>
 
@@ -1009,7 +1044,28 @@ function NearMissContent() {
                     <div><strong style={{ color: "#0284C7" }}>Pencegahan:</strong> {detailItem.preventive_action || "-"}</div>
                   </div>
                   {detailItem.after_photo && (
-                    <img src={detailItem.after_photo} alt="After" style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 8, marginTop: 10 }} />
+                    <div style={{ marginTop: 12 }}>
+                      <div style={{ fontSize: 11.5, fontWeight: 700, color: "#10B981", marginBottom: 6 }}>
+                        Foto Tindak Lanjut PT IKT (After):
+                      </div>
+                      <div
+                        style={{
+                          borderRadius: 10,
+                          border: "1px solid rgba(16,185,129,0.35)",
+                          background: "var(--bg-canvas)",
+                          padding: 6,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <img
+                          src={detailItem.after_photo}
+                          alt="Foto Tindak Lanjut PT IKT (After)"
+                          style={{ width: "100%", maxHeight: 320, height: "auto", objectFit: "contain", borderRadius: 6, display: "block" }}
+                        />
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>
@@ -1230,15 +1286,47 @@ function NearMissContent() {
               </div>
 
               <div className="form-grid">
-                <div className="field">
-                  <label>Foto Temuan (Before)</label>
+                <div className="field" style={{ padding: 10, borderRadius: 10, border: "1px solid var(--border)", background: "var(--bg-subtle)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <label>Foto Temuan (Before)</label>
+                    {editing.before_photo && (
+                      <button
+                        type="button"
+                        onClick={() => setEditing({ ...editing, before_photo: "" })}
+                        style={{ background: "transparent", border: "none", color: "#FB7185", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                  {editing.before_photo && (
+                    <div style={{ borderRadius: 8, background: "var(--bg-canvas)", border: "1px solid var(--border)", padding: 4, marginBottom: 6, display: "flex", justifyContent: "center" }}>
+                      <img src={editing.before_photo} alt="Preview Before" style={{ width: "100%", maxHeight: 180, objectFit: "contain", borderRadius: 6 }} />
+                    </div>
+                  )}
                   <label className="btn btn-outline btn-sm" style={{ cursor: "pointer" }}>
                     <Upload size={14} /> {editing.before_photo ? "Ganti Foto Before ✓" : "Upload Foto Before"}
                     <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setEditing({ ...editing, before_photo: await readFileAsDataUrl(f) }); }} />
                   </label>
                 </div>
-                <div className="field">
-                  <label>Foto Tindak Lanjut PT IKT (After)</label>
+                <div className="field" style={{ padding: 10, borderRadius: 10, border: "1px solid var(--border)", background: "var(--bg-subtle)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <label>Foto Tindak Lanjut PT IKT (After)</label>
+                    {editing.after_photo && (
+                      <button
+                        type="button"
+                        onClick={() => setEditing({ ...editing, after_photo: "" })}
+                        style={{ background: "transparent", border: "none", color: "#FB7185", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                  {editing.after_photo && (
+                    <div style={{ borderRadius: 8, background: "var(--bg-canvas)", border: "1px solid var(--border)", padding: 4, marginBottom: 6, display: "flex", justifyContent: "center" }}>
+                      <img src={editing.after_photo} alt="Preview After" style={{ width: "100%", maxHeight: 180, objectFit: "contain", borderRadius: 6 }} />
+                    </div>
+                  )}
                   <label className="btn btn-outline btn-sm" style={{ cursor: "pointer" }}>
                     <Upload size={14} /> {editing.after_photo ? "Ganti Foto After ✓" : "Upload Foto After"}
                     <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setEditing({ ...editing, after_photo: await readFileAsDataUrl(f) }); }} />
@@ -1291,7 +1379,7 @@ function NearMissContent() {
       {/* OFFICIAL PRINTABLE PT IKT TBK REPORT MODAL */}
       {reportView && (
         <div
-          className="nm-print-report-backdrop"
+          className="nm-print-modal"
           onClick={(e) => {
             if (e.target === e.currentTarget) setReportView(null);
           }}
@@ -1306,10 +1394,7 @@ function NearMissContent() {
             padding: 16,
           }}
         >
-          <div
-            className="nm-print-report-sheet"
-            style={{ background: "#fff", color: "#0f172a", borderRadius: 16, width: "100%", maxWidth: 880, maxHeight: "92vh", overflowY: "auto", padding: 28 }}
-          >
+          <div className="nm-print-sheet" style={{ background: "#fff", color: "#0f172a", borderRadius: 16, width: "100%", maxWidth: 880, maxHeight: "92vh", overflowY: "auto", padding: 28 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", borderBottom: "2px solid #0f172a", paddingBottom: 14, marginBottom: 16 }}>
               <div>
                 <div style={{ fontSize: 12, fontWeight: 800, color: "#1d4ed8", letterSpacing: 1 }}>PT INDONESIA KENDARAAN TERMINAL Tbk (IPCC)</div>
@@ -1320,15 +1405,19 @@ function NearMissContent() {
               </div>
               <div style={{ display: "flex", gap: 8 }} className="no-print">
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => window.print()}>Cetak / PDF</button>
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => setReportView(null)}>Tutup</button>
+                <button type="button" className="btn btn-outline btn-sm" style={{ background: "#ffffff", color: "#0f172a", borderColor: "#cbd5e1" }} onClick={() => setReportView(null)}>Tutup</button>
               </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, padding: 14, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, fontSize: 12.5, marginBottom: 14 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 10, padding: 14, background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, fontSize: 12.5, marginBottom: 14 }}>
               <div><div style={{ color: "#64748b" }}>Kapal / Voyage</div><strong>{reportView.vessel_name} V.{reportView.voyage}</strong></div>
               <div><div style={{ color: "#64748b" }}>Pelayaran / Periode</div><strong>{reportView.shipping_line} • {reportView.period_text}</strong></div>
               <div><div style={{ color: "#64748b" }}>Kategori / Area</div><strong>{reportView.category} ({reportView.ld_area})</strong></div>
               <div><div style={{ color: "#64748b" }}>Status &amp; Tahap</div><strong>{reportView.status} (Tahap {getStage(reportView)}/5)</strong></div>
+              <div><div style={{ color: "#64748b" }}>Dilaporkan Oleh</div><strong>{reportView.found_by || "-"}</strong></div>
+              <div><div style={{ color: "#64748b" }}>Pihak Terkait</div><strong>{reportView.by_whom || "-"}</strong></div>
+              <div><div style={{ color: "#64748b" }}>Divisi / PIC PT IKT</div><strong>{reportView.ikt_division || "-"} — {reportView.ikt_pic || "-"}</strong></div>
+              <div><div style={{ color: "#64748b" }}>SLA / Tgl Selesai</div><strong className="mono">{reportView.sla_date || "-"} / {reportView.closed_date || "Belum Closed"}</strong></div>
             </div>
 
             <div style={{ padding: 14, border: "1px solid #e2e8f0", borderRadius: 10, marginBottom: 12, fontSize: 13 }}>
@@ -1345,30 +1434,71 @@ function NearMissContent() {
               <div><strong>4. Kendala Tindak Lanjut:</strong> {reportView.constraint_note?.trim() ? <span style={{ color: "#be123c", fontWeight: 700 }}>{reportView.constraint_note}</span> : "Tidak ada kendala (berjalan lancar)."}</div>
             </div>
 
-            <div className="table-wrap" style={{ marginBottom: 20 }}>
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th style={{ background: "#f1f5f9", color: "#0f172a" }}>Waktu</th>
-                    <th style={{ background: "#f1f5f9", color: "#0f172a" }}>Pelaksana / Unit</th>
-                    <th style={{ background: "#f1f5f9", color: "#0f172a" }}>Status</th>
-                    <th style={{ background: "#f1f5f9", color: "#0f172a" }}>Uraian Progres</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(reportView.timeline || []).map((ev, i) => (
-                    <tr key={i}>
-                      <td className="mono" style={{ color: "#0f172a" }}>{ev.dt}</td>
-                      <td style={{ color: "#0f172a" }}>{ev.actor}</td>
-                      <td style={{ color: "#0f172a" }}><strong>{ev.status}</strong></td>
-                      <td style={{ color: "#0f172a", whiteSpace: "normal" }}>{ev.note}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            {/* C. LAMPIRAN FOTO DOKUMENTASI (BEFORE & AFTER — UTUH TANPA TERPOTONG) */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12, marginBottom: 14, breakInside: "avoid" }}>
+              <div style={{ padding: 12, border: "1px solid #e2e8f0", borderRadius: 10, background: "#ffffff" }}>
+                <div style={{ fontSize: 12.5, fontWeight: 800, color: "#334155", marginBottom: 8 }}>
+                  C.1 Dokumentasi Temuan (Before)
+                </div>
+                {reportView.before_photo ? (
+                  <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <img
+                      src={reportView.before_photo}
+                      alt="Dokumentasi Temuan (Before)"
+                      style={{ width: "100%", maxHeight: 240, height: "auto", objectFit: "contain", borderRadius: 6, display: "block" }}
+                    />
+                  </div>
+                ) : (
+                  <div style={{ height: 120, borderRadius: 8, background: "#f1f5f9", color: "#94a3b8", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12 }}>
+                    Belum ada foto Before
+                  </div>
+                )}
+              </div>
+              <div style={{ padding: 12, border: "1px solid #a7f3d0", borderRadius: 10, background: "#ffffff" }}>
+                <div style={{ fontSize: 12.5, fontWeight: 800, color: "#065f46", marginBottom: 8 }}>
+                  C.2 Dokumentasi Tindak Lanjut PT IKT (After)
+                </div>
+                {reportView.after_photo ? (
+                  <div style={{ background: "#f8fafc", border: "1px solid #d1fae5", borderRadius: 8, padding: 6, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                    <img
+                      src={reportView.after_photo}
+                      alt="Dokumentasi Tindak Lanjut PT IKT (After)"
+                      style={{ width: "100%", maxHeight: 240, height: "auto", objectFit: "contain", borderRadius: 6, display: "block" }}
+                    />
+                  </div>
+                ) : (
+                  <div style={{ height: 120, borderRadius: 8, background: "#f1f5f9", color: "#94a3b8", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12 }}>
+                    Belum ada foto After
+                  </div>
+                )}
+              </div>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, textAlign: "center", fontSize: 12.5, paddingTop: 20, breakInside: "avoid" }}>
+            <div style={{ marginBottom: 6, fontSize: 12.5, fontWeight: 800, color: "#334155" }}>
+              D. Timeline Kronologis Penanganan
+            </div>
+            <table className="data-table" style={{ marginBottom: 20 }}>
+              <thead>
+                <tr>
+                  <th style={{ background: "#0f2942", color: "#ffffff" }}>Waktu</th>
+                  <th style={{ background: "#0f2942", color: "#ffffff" }}>Pelaksana / Unit</th>
+                  <th style={{ background: "#0f2942", color: "#ffffff" }}>Status</th>
+                  <th style={{ background: "#0f2942", color: "#ffffff" }}>Uraian Progres</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(reportView.timeline || []).map((ev, i) => (
+                  <tr key={i} style={{ background: "#ffffff", color: "#0f172a" }}>
+                    <td className="mono" style={{ color: "#0f172a" }}>{ev.dt}</td>
+                    <td style={{ color: "#0f172a" }}>{ev.actor}</td>
+                    <td style={{ color: "#0f172a" }}><strong>{ev.status}</strong></td>
+                    <td style={{ color: "#0f172a" }}>{ev.note}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, textAlign: "center", fontSize: 12.5, paddingTop: 16, breakInside: "avoid" }}>
               <div><div>Dilaporkan Oleh,</div><div style={{ height: 54 }} /><div style={{ borderTop: "1px solid #94a3b8", paddingTop: 6, fontWeight: 700 }}>{reportView.found_by || "Port Captain / Pelayaran"}</div></div>
               <div><div>Ditindaklanjuti Oleh,</div><div style={{ height: 54 }} /><div style={{ borderTop: "1px solid #94a3b8", paddingTop: 6, fontWeight: 700 }}>{reportView.ikt_pic || "PIC HSSE PT IKT Tbk"}</div></div>
               <div><div>Diverifikasi &amp; Disetujui,</div><div style={{ height: 54 }} /><div style={{ borderTop: "1px solid #94a3b8", paddingTop: 6, fontWeight: 700 }}>Manager Operasi &amp; RENDAL PT IKT Tbk</div></div>

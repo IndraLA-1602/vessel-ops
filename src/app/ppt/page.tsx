@@ -766,12 +766,31 @@ function PptGeneratorContent() {
 
               {isInfoSlide && curInfo && (
                 <div>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10 }}>
                     {[0, 1, 2].map((i) =>
                       curInfo.photos?.[i] ? (
-                        <img key={i} src={curInfo.photos[i]} alt={`Foto ${i + 1}`} style={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 10 }} />
+                        <div
+                          key={i}
+                          style={{
+                            height: 185,
+                            borderRadius: 10,
+                            background: pt.isDark ? "rgba(15, 23, 42, 0.55)" : "rgba(255, 255, 255, 0.72)",
+                            border: pt.isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(15,23,42,0.12)",
+                            padding: 4,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            overflow: "hidden",
+                          }}
+                        >
+                          <img
+                            src={curInfo.photos[i]}
+                            alt={`Foto ${i + 1}`}
+                            style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: 7, display: "block" }}
+                          />
+                        </div>
                       ) : (
-                        <div key={i} style={{ height: 150, borderRadius: 10, border: "2px dashed #64748b", background: "rgba(255,255,255,0.78)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, color: "#475569" }}>
+                        <div key={i} style={{ height: 185, borderRadius: 10, border: "2px dashed #64748b", background: "rgba(255,255,255,0.78)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 600, color: "#475569" }}>
                           Foto Dokumentasi #{i + 1}
                         </div>
                       )
