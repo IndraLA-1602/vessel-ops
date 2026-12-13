@@ -52,7 +52,7 @@ export interface PptxExportOptions {
   // Slide 9+ Dynamic Multi-Slide Information & Photos
   followUpText?: string;
   infoPhotos?: string[]; // legacy single-slide fallback
-  infoSlides?: { title?: string; subtitle?: string; followUp: string; photos?: string[] }[];
+  infoSlides?: { title?: string; subtitle?: string; followUp: string; photos?: string[]; photoNotes?: string[] }[];
   // Slide 1 & Closing Branding (2 separate header logos: Danantara + Pelindo)
   headerLogoData?: string; // legacy single logo fallback
   logoDanantaraData?: string; // base64 data URL (left header logo)
@@ -505,13 +505,16 @@ export async function generatePerformancePptxBuffer(
     fill: { color: C.darkChart },
     line: { color: "475569", pt: 1 },
   });
-  const s2Labels = report.pelayaran.map((p) => p.group.replace(" LINE", ""));
+  const s2Labels = report.pelayaran.map((p) =>
+    p.group === "K LINE" ? "K LINE" : p.group.replace(" LINE", "")
+  );
   const s2OtherVals = report.pelayaran.map((p) =>
     p.group.toUpperCase() === lineGroup ? 0 : p.totals.count
   );
   const s2SelectedVals = report.pelayaran.map((p) =>
     p.group.toUpperCase() === lineGroup ? p.totals.count : 0
   );
+  // Align chart directly over the 7 numeric columns of the bottom table (x: 8.95, w: 3.9)
   s2.addChart(
     pptx.ChartType.bar,
     [
@@ -519,9 +522,9 @@ export async function generatePerformancePptxBuffer(
       { name: lineGroup, labels: s2Labels, values: s2SelectedVals },
     ],
     {
-      x: 7.82,
+      x: 8.92,
       y: 1.96,
-      w: 5.06,
+      w: 3.96,
       h: 2.95,
       barDir: "col",
       barGrouping: "stacked",
@@ -533,7 +536,7 @@ export async function generatePerformancePptxBuffer(
       dataLabelColor: C.white,
       showValue: true,
       catAxisLabelColor: C.white,
-      catAxisLabelFontSize: 8.5,
+      catAxisLabelFontSize: 8,
       valAxisLabelColor: C.white,
       valAxisHidden: true,
       showLegend: false,
@@ -559,12 +562,12 @@ export async function generatePerformancePptxBuffer(
       };
     }),
   ];
-  const lineColW = 3.8 / Math.max(1, report.pelayaran.length);
+  const lineColW = 3.9 / Math.max(1, report.pelayaran.length);
   s2.addTable([s2ChartRow], {
     x: 7.85,
     y: 5.0,
     w: 5.0,
-    colW: [1.2, ...report.pelayaran.map(() => lineColW)],
+    colW: [1.1, ...report.pelayaran.map(() => lineColW)],
     rowH: 0.42,
     border: { type: "solid", pt: 0.75, color: "475569" },
     fontFace: "Calibri",
@@ -1359,9 +1362,9 @@ export async function generatePerformancePptxBuffer(
         ];
 
   const slots = [
-    { x: 0.4, y: 1.65, w: 4.75, h: 3.15 },
-    { x: 5.55, y: 2.45, w: 3.65, h: 2.55 },
-    { x: 9.45, y: 2.45, w: 3.55, h: 2.55 },
+    { x: 0.4, y: 1.55, w: 4.55, h: 3.1 },
+    { x: 5.2, y: 1.55, w: 3.75, h: 3.1 },
+    { x: 9.2, y: 1.55, w: 3.75, h: 3.1 },
   ];
 
   resolvedInfoSlides.forEach((isl, sIdx) => {
@@ -1374,6 +1377,7 @@ export async function generatePerformancePptxBuffer(
     addSlideFrame(pptx, sInfo, titleStr, isl.subtitle?.trim() || "", opts);
 
     const photos = isl.photos || [];
+    const notes = isl.photoNotes || [];
     slots.forEach((slot, idx) => {
       if (photos[idx]) {
         sInfo.addImage({ data: photos[idx], ...slot, sizing: { type: "contain", w: slot.w, h: slot.h } });
@@ -1391,26 +1395,36 @@ export async function generatePerformancePptxBuffer(
           valign: "middle",
         });
       }
-    });
 
-    sInfo.addShape(pptx.ShapeType.roundRect, {
-      x: 0.4,
-      y: 5.0,
-      w: 4.75,
-      h: 2.15,
-      rectRadius: 0.35,
-      fill: { color: C.bluePill },
-    });
-    sInfo.addText(`Tindak Lanjut :\n\n${isl.followUp?.trim() || "-"}`, {
-      x: 0.65,
-      y: 5.15,
-      w: 4.25,
-      h: 1.85,
-      fontSize: 12.5,
-      bold: true,
-      color: C.white,
-      align: "center",
-      valign: "middle",
+      // Per-photo note box directly underneath each photo
+      const noteText =
+        idx === 0
+          ? notes[0]?.trim() || isl.followUp?.trim() || "-"
+          : notes[idx]?.trim() || "";
+
+      if (idx === 0 || noteText) {
+        const boxH = idx === 0 ? 2.2 : 1.75;
+        sInfo.addShape(pptx.ShapeType.roundRect, {
+          x: slot.x,
+          y: 4.82,
+          w: slot.w,
+          h: boxH,
+          rectRadius: 0.25,
+          fill: { color: C.bluePill },
+        });
+        const labelPrefix = idx === 0 ? "Tindak Lanjut :\n\n" : `Catatan Foto ${idx + 1} :\n`;
+        sInfo.addText(`${labelPrefix}${noteText}`, {
+          x: slot.x + 0.18,
+          y: 4.94,
+          w: slot.w - 0.36,
+          h: boxH - 0.24,
+          fontSize: idx === 0 ? 12 : 11,
+          bold: true,
+          color: C.white,
+          align: "center",
+          valign: "middle",
+        });
+      }
     });
   });
 

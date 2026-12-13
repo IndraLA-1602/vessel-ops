@@ -293,6 +293,49 @@ export interface PptInfoSlide {
   subtitle: string;
   followUp: string;
   photos: string[];
+  photoNotes?: string[]; // Individual notes under Photo #1, #2, #3
+}
+
+export interface PptDraftPayload {
+  activeSlide?: number;
+  themeId: string;
+  lineGroup: string;
+  companyDisplayName: string;
+  borKsopTarget: number;
+  ushKsopTarget: number;
+  etBtKsopTarget: number;
+  yorKsopTarget: number;
+  prevYearTotal: string;
+  prevMonthTotal: string;
+  yorRealStr: string;
+  yorPredStr: string;
+  yorRealPlan: number;
+  yorRealActual: number;
+  yorPredPlan: number;
+  notesSlide3: string;
+  notesSlide4: string;
+  notesSlide5: string;
+  notesSlide6: string;
+  notesSlide7: string;
+  closingText: string;
+  logoDanantaraData: string;
+  logoPelindoData: string;
+  shipImageData: string;
+  qrImageData: string;
+  infoSlides: PptInfoSlide[];
+}
+
+export interface PptDraftRecord {
+  id: number;
+  name: string;
+  period_year: number;
+  period_month: number;
+  shipping_line: string;
+  theme_id: string;
+  slide_count: number;
+  is_autosave: number;
+  payload: PptDraftPayload;
+  updated_at: string;
 }
 
 export const NEARMISS_CATEGORIES = [

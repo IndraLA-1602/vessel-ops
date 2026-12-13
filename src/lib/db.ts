@@ -12,6 +12,8 @@ import {
   NearMissInput,
   NearMissRecord,
   NearMissTimelineEvent,
+  PptDraftPayload,
+  PptDraftRecord,
   ShippingLineGroup,
   VesselActivityLog,
   VesselCallInput,
@@ -253,6 +255,21 @@ function initSchema(db: Database.Database) {
     );
 
     CREATE INDEX IF NOT EXISTS idx_meeting_minutes_period ON meeting_minutes(review_year, review_month);
+
+    CREATE TABLE IF NOT EXISTS ppt_drafts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      period_year INTEGER NOT NULL,
+      period_month INTEGER NOT NULL,
+      shipping_line TEXT NOT NULL DEFAULT 'NYK LINE',
+      theme_id TEXT NOT NULL DEFAULT 'ocean',
+      slide_count INTEGER NOT NULL DEFAULT 10,
+      is_autosave INTEGER NOT NULL DEFAULT 0,
+      payload_json TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_ppt_drafts_period ON ppt_drafts(period_year, period_month);
   `);
 
   // Safe migration for existing SQLite databases created before Track & Trace columns existed
@@ -1382,4 +1399,192 @@ export function deleteMeetingMinutes(id: number): void {
   const db = getDb();
   db.prepare("DELETE FROM meeting_minutes WHERE id = ?").run(id);
 }
+
+// ============================================================================
+// STUDIO PPT DRAFTS (AUTO-SAVE + NAMED MULTI-DRAFT PERSISTENCE)
+// ============================================================================
+
+function hydratePptDraft(row: Record<string, unknown>): PptDraftRecord {
+  let payload = {} as PptDraftPayload;
+  try {
+    payload = JSON.parse(String(row.payload_json || "{}")) as PptDraftPayload;
+  } catch {
+    payload = {} as PptDraftPayload;
+  }
+  return {
+    id: Number(row.id),
+    name: String(row.name || "Draft PPT"),
+    period_year: Number(row.period_year),
+    period_month: Number(row.period_month),
+    shipping_line: String(row.shipping_line || "NYK LINE"),
+    theme_id: String(row.theme_id || "ocean"),
+    slide_count: Number(row.slide_count || 10),
+    is_autosave: Number(row.is_autosave || 0),
+    payload,
+    updated_at: String(row.updated_at || ""),
+  };
+}
+
+export function listPptDrafts(year?: number, month?: number): PptDraftRecord[] {
+  const db = getDb();
+  let rows: Record<string, unknown>[];
+  if (year && month) {
+    rows = db
+      .prepare(
+        "SELECT * FROM ppt_drafts WHERE period_year = ? AND period_month = ? ORDER BY is_autosave ASC, updated_at DESC, id DESC"
+      )
+      .all(year, month) as Record<string, unknown>[];
+  } else {
+    rows = db
+      .prepare(
+        "SELECT * FROM ppt_drafts ORDER BY is_autosave ASC, updated_at DESC, id DESC"
+      )
+      .all() as Record<string, unknown>[];
+  }
+  return rows.map(hydratePptDraft);
+}
+
+export function getPptDraftById(id: number): PptDraftRecord | null {
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM ppt_drafts WHERE id = ?").get(id) as
+    | Record<string, unknown>
+    | undefined;
+  return row ? hydratePptDraft(row) : null;
+}
+
+export function getAutosavePptDraft(year: number, month: number): PptDraftRecord | null {
+  const db = getDb();
+  const row = db
+    .prepare(
+      "SELECT * FROM ppt_drafts WHERE is_autosave = 1 AND period_year = ? AND period_month = ? ORDER BY updated_at DESC LIMIT 1"
+    )
+    .get(year, month) as Record<string, unknown> | undefined;
+  return row ? hydratePptDraft(row) : null;
+}
+
+export function upsertAutosavePptDraft(input: {
+  period_year: number;
+  period_month: number;
+  shipping_line: string;
+  theme_id: string;
+  slide_count: number;
+  payload: PptDraftPayload;
+}): PptDraftRecord {
+  const db = getDb();
+  const existing = getAutosavePptDraft(input.period_year, input.period_month);
+  const name = `Auto-Save (${input.shipping_line})`;
+  if (existing) {
+    db.prepare(`
+      UPDATE ppt_drafts SET
+        name = @name,
+        shipping_line = @shipping_line,
+        theme_id = @theme_id,
+        slide_count = @slide_count,
+        payload_json = @payload_json,
+        updated_at = datetime('now')
+      WHERE id = @id
+    `).run({
+      id: existing.id,
+      name,
+      shipping_line: input.shipping_line,
+      theme_id: input.theme_id,
+      slide_count: input.slide_count,
+      payload_json: JSON.stringify(input.payload),
+    });
+    return getPptDraftById(existing.id)!;
+  }
+  const info = db
+    .prepare(`
+      INSERT INTO ppt_drafts (
+        name, period_year, period_month, shipping_line, theme_id, slide_count, is_autosave, payload_json
+      ) VALUES (
+        @name, @period_year, @period_month, @shipping_line, @theme_id, @slide_count, 1, @payload_json
+      )
+    `)
+    .run({
+      name,
+      period_year: input.period_year,
+      period_month: input.period_month,
+      shipping_line: input.shipping_line,
+      theme_id: input.theme_id,
+      slide_count: input.slide_count,
+      payload_json: JSON.stringify(input.payload),
+    });
+  return getPptDraftById(Number(info.lastInsertRowid))!;
+}
+
+export function createPptDraft(input: {
+  name: string;
+  period_year: number;
+  period_month: number;
+  shipping_line: string;
+  theme_id: string;
+  slide_count: number;
+  payload: PptDraftPayload;
+}): PptDraftRecord {
+  const db = getDb();
+  const info = db
+    .prepare(`
+      INSERT INTO ppt_drafts (
+        name, period_year, period_month, shipping_line, theme_id, slide_count, is_autosave, payload_json
+      ) VALUES (
+        @name, @period_year, @period_month, @shipping_line, @theme_id, @slide_count, 0, @payload_json
+      )
+    `)
+    .run({
+      name: input.name,
+      period_year: input.period_year,
+      period_month: input.period_month,
+      shipping_line: input.shipping_line,
+      theme_id: input.theme_id,
+      slide_count: input.slide_count,
+      payload_json: JSON.stringify(input.payload),
+    });
+  return getPptDraftById(Number(info.lastInsertRowid))!;
+}
+
+export function updatePptDraft(
+  id: number,
+  patch: Partial<{
+    name: string;
+    period_year: number;
+    period_month: number;
+    shipping_line: string;
+    theme_id: string;
+    slide_count: number;
+    payload: PptDraftPayload;
+  }>
+): PptDraftRecord | null {
+  const existing = getPptDraftById(id);
+  if (!existing) return null;
+  const db = getDb();
+  db.prepare(`
+    UPDATE ppt_drafts SET
+      name = @name,
+      period_year = @period_year,
+      period_month = @period_month,
+      shipping_line = @shipping_line,
+      theme_id = @theme_id,
+      slide_count = @slide_count,
+      payload_json = @payload_json,
+      updated_at = datetime('now')
+    WHERE id = @id
+  `).run({
+    id,
+    name: patch.name ?? existing.name,
+    period_year: patch.period_year ?? existing.period_year,
+    period_month: patch.period_month ?? existing.period_month,
+    shipping_line: patch.shipping_line ?? existing.shipping_line,
+    theme_id: patch.theme_id ?? existing.theme_id,
+    slide_count: patch.slide_count ?? existing.slide_count,
+    payload_json: JSON.stringify(patch.payload ?? existing.payload),
+  });
+  return getPptDraftById(id);
+}
+
+export function deletePptDraft(id: number): void {
+  const db = getDb();
+  db.prepare("DELETE FROM ppt_drafts WHERE id = ?").run(id);
+}
+
 

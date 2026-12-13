@@ -129,7 +129,7 @@ function DashboardContent() {
             Dashboard Operasional RENDAL — {monthLabel} {year}
           </h1>
           <p>
-            Analitik real-time dari <strong className="mono">{report.vessels.length}</strong> kapal realisasi bulan ini dengan banner terminal IPCC, grafik standar Excel, &amp; monitor Near-Miss PT IKT Tbk.
+            Analitik real-time dari <strong className="mono">{report.vessels.length}</strong> kapal realisasi bulan ini — grafik kinerja standar Excel, monitor Near-Miss HSSE, &amp; notulensi rapat PT IKT Tbk.
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>

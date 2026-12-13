@@ -16,16 +16,41 @@ export interface MetricItem {
 }
 
 function splitVesselLabel(raw: string): [string, string] {
-  const s = String(raw || "").trim();
+  const s = String(raw || "").trim().replace(/^MV\.\s*/i, "");
   const parts = s.split(/\.\s+/);
   if (parts.length >= 2) {
     const last = parts.pop() || "";
-    const first = parts.join(". ") + ".";
-    return [first.length > 20 ? first.slice(0, 19) + "…" : first, last];
+    const first = parts.join(". ").trim();
+    return [first.length > 15 ? first.slice(0, 14) + "…" : first, last];
   }
   const m = /^(.*?)\s*\(([^)]+)\)$/.exec(s);
-  if (m) return [m[1].length > 20 ? m[1].slice(0, 19) + "…" : m[1], m[2]];
-  return [s.length > 19 ? s.slice(0, 18) + "…" : s, ""];
+  if (m) return [m[1].length > 15 ? m[1].slice(0, 14) + "…" : m[1], m[2]];
+  return [s.length > 15 ? s.slice(0, 14) + "…" : s, ""];
+}
+
+function splitCompactAxisLines(raw: string): [string, string, string] {
+  const s = String(raw || "").trim().replace(/^MV\.\s*/i, "");
+  let name = s;
+  let voy = "";
+  const dotParts = s.split(/\.\s+/);
+  if (dotParts.length >= 2) {
+    voy = dotParts.pop() || "";
+    name = dotParts.join(" ").trim();
+  } else {
+    const m = /^(.*?)\s*\(([^)]+)\)$/.exec(s);
+    if (m) {
+      name = m[1].trim();
+      voy = m[2].trim();
+    }
+  }
+  const words = name.split(/\s+/).filter(Boolean);
+  if (words.length >= 2 && name.length > 10) {
+    const l1 = words[0].length > 11 ? words[0].slice(0, 10) + "…" : words[0];
+    const rest = words.slice(1).join(" ");
+    const l2 = rest.length > 11 ? rest.slice(0, 10) + "…" : rest;
+    return [l1, l2, voy];
+  }
+  return [name.length > 11 ? name.slice(0, 10) + "…" : name, "", voy];
 }
 
 export function ExcelKegiatanChart({ items, title }: { items: KegiatanItem[]; title: string }) {
@@ -126,11 +151,11 @@ export function ExcelKegiatanChart({ items, title }: { items: KegiatanItem[]; ti
               <rect className="excel-bar" x={bx0} y={baseY - hD} width={bw} height={Math.max(0, hD)} rx={4} fill="url(#nxGBar1)" {...hover("BONGKAR", it.disc)} />
               <rect className="excel-bar" x={bx0 + bw + gap} y={baseY - hL} width={bw} height={Math.max(0, hL)} rx={4} fill="url(#nxGBar2)" {...hover("MUAT", it.load)} />
               <rect className="excel-bar" x={bx0 + (bw + gap) * 2} y={baseY - hT} width={bw} height={Math.max(0, hT)} rx={4} fill="url(#nxGBar3)" {...hover("TOTAL", it.total)} />
-              <text x={cx} y={l2 ? tblY + 18 : tblY + 22} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontWeight="800">{l1}</text>
-              {l2 && <text x={cx} y={tblY + 34} textAnchor="middle" fill="var(--text-muted)" fontSize="12" className="mono">{l2}</text>}
-              <text x={cx} y={tableTop + 20} textAnchor="middle" fill="var(--nx-bar1)" fontSize="12" fontWeight="700" className="mono">{it.disc ? it.disc.toLocaleString("id-ID") : "-"}</text>
-              <text x={cx} y={tableTop + rowH + 20} textAnchor="middle" fill="var(--nx-bar2)" fontSize="12" fontWeight="700" className="mono">{it.load ? it.load.toLocaleString("id-ID") : "-"}</text>
-              <text x={cx} y={tableTop + rowH * 2 + 20} textAnchor="middle" fill="var(--nx-bar3)" fontSize="12" fontWeight="800" className="mono">{it.total ? it.total.toLocaleString("id-ID") : "-"}</text>
+              <text x={cx} y={l2 ? tblY + 17 : tblY + 21} textAnchor="middle" fill="var(--text-primary)" fontSize="11" fontWeight="800">{l1}</text>
+              {l2 && <text x={cx} y={tblY + 33} textAnchor="middle" fill="var(--text-muted)" fontSize="10.5" className="mono">{l2}</text>}
+              <text x={cx} y={tableTop + 20} textAnchor="middle" fill="var(--nx-bar1)" fontSize="11.5" fontWeight="700" className="mono">{it.disc ? it.disc.toLocaleString("id-ID") : "-"}</text>
+              <text x={cx} y={tableTop + rowH + 20} textAnchor="middle" fill="var(--nx-bar2)" fontSize="11.5" fontWeight="700" className="mono">{it.load ? it.load.toLocaleString("id-ID") : "-"}</text>
+              <text x={cx} y={tableTop + rowH * 2 + 20} textAnchor="middle" fill="var(--nx-bar3)" fontSize="11.5" fontWeight="800" className="mono">{it.total ? it.total.toLocaleString("id-ID") : "-"}</text>
             </g>
           );
         })}
@@ -166,9 +191,9 @@ export function ExcelLineChart({
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   if (!items.length) return <div style={{ color: "var(--text-muted)", padding: 32, textAlign: "center" }}>Belum ada data.</div>;
 
-  const padL = 52, padR = 88, padT = 56, plotH = 195, padB = 54;
-  const minPlotW = 460;
-  const plotW = Math.max(minPlotW, items.length * 88);
+  const padL = 52, padR = 86, padT = 54, plotH = 192, padB = 64;
+  const minPlotW = 500;
+  const plotW = Math.max(minPlotW, items.length * 96);
   const colW = plotW / items.length;
   const W = padL + plotW + padR;
   const H = padT + plotH + padB;
@@ -207,8 +232,8 @@ export function ExcelLineChart({
         viewBox={`0 0 ${W} ${H}`}
         style={{
           width: "100%",
-          minWidth: Math.min(W, 420),
-          maxHeight: 330,
+          minWidth: Math.min(W, 440),
+          maxHeight: 335,
           height: "auto",
           display: "block",
           margin: "0 auto",
@@ -226,7 +251,7 @@ export function ExcelLineChart({
           return (
             <g key={i}>
               <line x1={padL} y1={y} x2={padL + plotW} y2={y} stroke="var(--border)" strokeDasharray={f === 0 ? "" : "4 4"} />
-              <text x={padL - 10} y={y + 4} textAnchor="end" fill="var(--text-muted)" fontSize="12" className="mono">{Math.round(maxV * f)}{unit}</text>
+              <text x={padL - 10} y={y + 4} textAnchor="end" fill="var(--text-muted)" fontSize="11.5" className="mono">{Math.round(maxV * f)}{unit}</text>
             </g>
           );
         })}
@@ -238,7 +263,7 @@ export function ExcelLineChart({
         )}
 
         {pts.map((p, i) => {
-          const [l1, l2] = splitVesselLabel(p.name);
+          const [l1, l2, voy] = splitCompactAxisLines(p.name);
           const lbl = unit === "%" ? `${p.v.toFixed(1)}%` : p.v.toFixed(1);
           return (
             <g key={i}>
@@ -255,9 +280,14 @@ export function ExcelLineChart({
                 onMouseMove={(e) => setTip({ text: `${p.name} • ${seriesName}: ${lbl} (KSOP ${ksopVal}${unit})`, x: e.clientX, y: e.clientY })}
                 onMouseLeave={() => setTip(null)}
               />
-              <text x={p.x} y={Math.max(46, p.y - 12)} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontWeight="700" className="mono">{Math.round(p.v)}{unit}</text>
-              <text x={p.x} y={padT + plotH + 22} textAnchor="middle" fill="var(--text-primary)" fontSize="12" fontWeight="700">{l1}</text>
-              {l2 && <text x={p.x} y={padT + plotH + 38} textAnchor="middle" fill="var(--text-muted)" fontSize="12" className="mono">{l2}</text>}
+              <text x={p.x} y={Math.max(44, p.y - 12)} textAnchor="middle" fill="var(--text-primary)" fontSize="11.5" fontWeight="700" className="mono">{Math.round(p.v)}{unit}</text>
+              <text x={p.x} y={padT + plotH + 18} textAnchor="middle" fill="var(--text-primary)" fontSize="10.2" fontWeight="700">{l1}</text>
+              {l2 && <text x={p.x} y={padT + plotH + 31} textAnchor="middle" fill="var(--text-primary)" fontSize="10" fontWeight="600">{l2}</text>}
+              {voy && (
+                <text x={p.x} y={padT + plotH + (l2 ? 44 : 33)} textAnchor="middle" fill="var(--text-muted)" fontSize="9.8" className="mono">
+                  {voy}
+                </text>
+              )}
             </g>
           );
         })}

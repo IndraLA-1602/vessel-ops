@@ -1,7 +1,21 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Palette, Plus, Presentation, Trash2, Upload } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  FolderOpen,
+  Palette,
+  Plus,
+  Presentation,
+  RotateCcw,
+  Save,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import AppShell, { useAppContext } from "@/components/AppShell";
 import {
   Slide2VesselActivityChart,
@@ -14,7 +28,14 @@ import {
 } from "@/components/PptSlideCharts";
 import { apiFetch } from "@/lib/client-auth";
 import type { MonthlyReportPayload } from "@/lib/reports";
-import { MAJOR_LINE_GROUPS, MONTH_NAMES_ID, NearMissRecord, PptInfoSlide } from "@/lib/types";
+import {
+  MAJOR_LINE_GROUPS,
+  MONTH_NAMES_ID,
+  NearMissRecord,
+  PptDraftPayload,
+  PptDraftRecord,
+  PptInfoSlide,
+} from "@/lib/types";
 
 const DEFAULT_YOR_REAL = "46,43,36,27,25,31,38,57,66,66,69,68,66,49,34,51,64,63,63,72,82,70,71,73,80,88,75,69,75,67";
 const DEFAULT_YOR_PRED = "57,60,72,84,82,81,84,71,69,74,73,57,55,58,68,69,81,92,102,103,99,98,63,64,30,31,32,33,31,24,19";
@@ -204,7 +225,7 @@ function PptGeneratorContent() {
   const [shipImageData, setShipImageData] = useState("");
   const [qrImageData, setQrImageData] = useState("");
 
-  // Dynamic Multi-Slide Information
+  // Dynamic Multi-Slide Information (with per-photo notes under Photo #1, #2, #3)
   const [infoSlides, setInfoSlides] = useState<PptInfoSlide[]>([
     {
       id: 1,
@@ -213,25 +234,204 @@ function PptGeneratorContent() {
       followUp:
         "Telah dilakukan kegiatan Yokoten kepada Personil Operasi (Driver) Group A, selanjutnya akan dilakukan untuk Group B & C",
       photos: ["", "", ""],
+      photoNotes: [
+        "Telah dilakukan kegiatan Yokoten kepada Personil Operasi (Driver) Group A, selanjutnya akan dilakukan untuk Group B & C",
+        "",
+        "",
+      ],
     },
   ]);
   const [generating, setGenerating] = useState(false);
 
+  // Studio PPT Draft & Auto-Save System
+  const [drafts, setDrafts] = useState<PptDraftRecord[]>([]);
+  const [activeDraftId, setActiveDraftId] = useState<number | null>(null);
+  const [activeDraftName, setActiveDraftName] = useState<string>("");
+  const [draftModalOpen, setDraftModalOpen] = useState(false);
+  const [saveModalOpen, setSaveModalOpen] = useState(false);
+  const [draftNameInput, setDraftNameInput] = useState("");
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [autoSaveStatus, setAutoSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [lastSavedAt, setLastSavedAt] = useState<string>("");
+  const [draftNotice, setDraftNotice] = useState<string>("");
+  const hydratedPeriodRef = useRef<string>("");
+
   const pt = PPT_THEMES[themeId] || PPT_THEMES.ocean;
+  const storageKey = `rendal_ppt_autosave_${year}_${month}`;
+
+  const flashNotice = (msg: string) => {
+    setDraftNotice(msg);
+    setTimeout(() => setDraftNotice(""), 4200);
+  };
+
+  const buildDraftPayload = (): PptDraftPayload => ({
+    activeSlide,
+    themeId,
+    lineGroup,
+    companyDisplayName,
+    borKsopTarget,
+    ushKsopTarget,
+    etBtKsopTarget,
+    yorKsopTarget,
+    prevYearTotal,
+    prevMonthTotal,
+    yorRealStr,
+    yorPredStr,
+    yorRealPlan,
+    yorRealActual,
+    yorPredPlan,
+    notesSlide3,
+    notesSlide4,
+    notesSlide5,
+    notesSlide6,
+    notesSlide7,
+    closingText,
+    logoDanantaraData,
+    logoPelindoData,
+    shipImageData,
+    qrImageData,
+    infoSlides,
+  });
+
+  const applyDraftPayload = (p: Partial<PptDraftPayload>) => {
+    if (typeof p.themeId === "string" && PPT_THEMES[p.themeId]) setThemeId(p.themeId);
+    if (typeof p.lineGroup === "string") setLineGroup(p.lineGroup);
+    if (typeof p.companyDisplayName === "string") setCompanyDisplayName(p.companyDisplayName);
+    if (typeof p.borKsopTarget === "number") setBorKsopTarget(p.borKsopTarget);
+    if (typeof p.ushKsopTarget === "number") setUshKsopTarget(p.ushKsopTarget);
+    if (typeof p.etBtKsopTarget === "number") setEtBtKsopTarget(p.etBtKsopTarget);
+    if (typeof p.yorKsopTarget === "number") setYorKsopTarget(p.yorKsopTarget);
+    if (typeof p.prevYearTotal === "string") setPrevYearTotal(p.prevYearTotal);
+    if (typeof p.prevMonthTotal === "string") setPrevMonthTotal(p.prevMonthTotal);
+    if (typeof p.yorRealStr === "string") setYorRealStr(p.yorRealStr);
+    if (typeof p.yorPredStr === "string") setYorPredStr(p.yorPredStr);
+    if (typeof p.yorRealPlan === "number") setYorRealPlan(p.yorRealPlan);
+    if (typeof p.yorRealActual === "number") setYorRealActual(p.yorRealActual);
+    if (typeof p.yorPredPlan === "number") setYorPredPlan(p.yorPredPlan);
+    if (typeof p.notesSlide3 === "string") setNotesSlide3(p.notesSlide3);
+    if (typeof p.notesSlide4 === "string") setNotesSlide4(p.notesSlide4);
+    if (typeof p.notesSlide5 === "string") setNotesSlide5(p.notesSlide5);
+    if (typeof p.notesSlide6 === "string") setNotesSlide6(p.notesSlide6);
+    if (typeof p.notesSlide7 === "string") setNotesSlide7(p.notesSlide7);
+    if (typeof p.closingText === "string") setClosingText(p.closingText);
+    if (typeof p.logoDanantaraData === "string") setLogoDanantaraData(p.logoDanantaraData);
+    if (typeof p.logoPelindoData === "string") setLogoPelindoData(p.logoPelindoData);
+    if (typeof p.shipImageData === "string") setShipImageData(p.shipImageData);
+    if (typeof p.qrImageData === "string") setQrImageData(p.qrImageData);
+    if (Array.isArray(p.infoSlides) && p.infoSlides.length > 0) {
+      setInfoSlides(
+        p.infoSlides.map((sl, idx) => ({
+          id: sl.id || idx + 1,
+          title: sl.title || "INFORMATION",
+          subtitle: sl.subtitle || "",
+          followUp: sl.followUp || "",
+          photos: [sl.photos?.[0] || "", sl.photos?.[1] || "", sl.photos?.[2] || ""],
+          photoNotes: [
+            sl.photoNotes?.[0] ?? sl.followUp ?? "",
+            sl.photoNotes?.[1] || "",
+            sl.photoNotes?.[2] || "",
+          ],
+        }))
+      );
+      if (typeof p.activeSlide === "number") {
+        setActiveSlide(Math.max(1, Math.min(p.activeSlide, 9 + p.infoSlides.length)));
+      }
+    } else if (typeof p.activeSlide === "number") {
+      setActiveSlide(Math.max(1, Math.min(p.activeSlide, 10)));
+    }
+  };
+
+  const refreshDraftsList = async () => {
+    try {
+      const r = await apiFetch("/api/ppt-drafts?year=all&month=all");
+      if (r.ok) {
+        const d = await r.json();
+        setDrafts(d.items || []);
+        return (d.items || []) as PptDraftRecord[];
+      }
+    } catch {
+      // ignore
+    }
+    return [] as PptDraftRecord[];
+  };
 
   useEffect(() => {
+    let active = true;
+    const periodKey = `${year}-${month}`;
+    hydratedPeriodRef.current = "";
+
     apiFetch(`/api/reports/summary?year=${year}&month=${month}`)
       .then((r) => r.json())
-      .then((d) => setReport(d))
+      .then((d) => {
+        if (active) setReport(d);
+      })
       .catch(() => {});
+
     apiFetch(`/api/nearmiss?year=${year}&month=${month}`)
       .then((r) => (r.ok ? r.json() : { items: [] }))
       .then((d) => {
+        if (!active) return;
         const list = d.items || [];
         setNearMisses(list);
         if (list[0]) setPullNmId(list[0].id);
       })
       .catch(() => {});
+
+    // Load saved drafts & automatically restore last in-progress work for this period
+    refreshDraftsList().then((allDrafts) => {
+      if (!active) return;
+      const serverAuto = allDrafts.find(
+        (dr) => dr.is_autosave === 1 && dr.period_year === year && dr.period_month === month
+      );
+      let restored = false;
+
+      // Prefer localStorage if present & valid (instant latest edit), else server auto-save
+      try {
+        const rawLocal = localStorage.getItem(`rendal_ppt_autosave_${year}_${month}`);
+        if (rawLocal) {
+          const parsed = JSON.parse(rawLocal) as {
+            savedAt?: number;
+            activeDraftId?: number | null;
+            activeDraftName?: string;
+            payload?: PptDraftPayload;
+          };
+          const serverTs = serverAuto?.updated_at ? Date.parse(serverAuto.updated_at + "Z") : 0;
+          const localTs = parsed.savedAt || 0;
+          if (parsed.payload && (!serverAuto || localTs >= serverTs)) {
+            applyDraftPayload(parsed.payload);
+            setActiveDraftId(parsed.activeDraftId ?? null);
+            setActiveDraftName(parsed.activeDraftName || "");
+            if (localTs) {
+              setLastSavedAt(
+                new Date(localTs).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+              );
+              setAutoSaveStatus("saved");
+            }
+            restored = true;
+          }
+        }
+      } catch {
+        // ignore storage parse error
+      }
+
+      if (!restored && serverAuto?.payload) {
+        applyDraftPayload(serverAuto.payload);
+        setActiveDraftId(null);
+        setActiveDraftName("");
+        setLastSavedAt(serverAuto.updated_at.slice(11, 19) || "Tersimpan");
+        setAutoSaveStatus("saved");
+      }
+
+      // Enable auto-save after hydration finishes
+      setTimeout(() => {
+        if (active) hydratedPeriodRef.current = periodKey;
+      }, 150);
+    });
+
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, month]);
 
   const totalSlides = 9 + infoSlides.length;
@@ -240,12 +440,232 @@ function PptGeneratorContent() {
   const curInfo = isInfoSlide ? infoSlides[infoIdx] : null;
   const isThankYouSlide = activeSlide === totalSlides;
 
+  // Debounced Auto-Save (localStorage + Server SQLite) so switching menus never loses work
+  useEffect(() => {
+    const periodKey = `${year}-${month}`;
+    if (hydratedPeriodRef.current !== periodKey) return;
+
+    setAutoSaveStatus("saving");
+    const timer = setTimeout(async () => {
+      const payload = buildDraftPayload();
+      const now = Date.now();
+      try {
+        localStorage.setItem(
+          storageKey,
+          JSON.stringify({
+            savedAt: now,
+            activeDraftId,
+            activeDraftName,
+            payload,
+          })
+        );
+      } catch {
+        // localStorage full (e.g., many heavy photos) — server SQLite autosave handles it!
+      }
+
+      try {
+        if (activeDraftId) {
+          await apiFetch(`/api/ppt-drafts/${activeDraftId}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: activeDraftName || undefined,
+              period_year: year,
+              period_month: month,
+              shipping_line: lineGroup,
+              theme_id: themeId,
+              slide_count: 9 + infoSlides.length,
+              payload,
+            }),
+          });
+        }
+        await apiFetch("/api/ppt-drafts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            is_autosave: true,
+            period_year: year,
+            period_month: month,
+            shipping_line: lineGroup,
+            theme_id: themeId,
+            slide_count: 9 + infoSlides.length,
+            payload,
+          }),
+        });
+        setLastSavedAt(
+          new Date(now).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+        );
+        setAutoSaveStatus("saved");
+      } catch {
+        setAutoSaveStatus("saved");
+      }
+    }, 650);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    activeSlide,
+    themeId,
+    lineGroup,
+    companyDisplayName,
+    borKsopTarget,
+    ushKsopTarget,
+    etBtKsopTarget,
+    yorKsopTarget,
+    prevYearTotal,
+    prevMonthTotal,
+    yorRealStr,
+    yorPredStr,
+    yorRealPlan,
+    yorRealActual,
+    yorPredPlan,
+    notesSlide3,
+    notesSlide4,
+    notesSlide5,
+    notesSlide6,
+    notesSlide7,
+    closingText,
+    logoDanantaraData,
+    logoPelindoData,
+    shipImageData,
+    qrImageData,
+    infoSlides,
+    activeDraftId,
+    activeDraftName,
+  ]);
+
+  const handleOpenSaveDraft = () => {
+    const mLabel = MONTH_NAMES_ID[month - 1] || String(month);
+    setDraftNameInput(activeDraftName || `Draft ${lineGroup} — ${mLabel} ${year}`);
+    setSaveModalOpen(true);
+  };
+
+  const handleConfirmSaveDraft = async (asNewCopy = false) => {
+    const cleanName = draftNameInput.trim() || `Draft ${lineGroup} ${month}/${year}`;
+    setSavingDraft(true);
+    try {
+      const payload = buildDraftPayload();
+      const shouldUpdate = Boolean(activeDraftId && !asNewCopy);
+      const res = await apiFetch(
+        shouldUpdate ? `/api/ppt-drafts/${activeDraftId}` : "/api/ppt-drafts",
+        {
+          method: shouldUpdate ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: cleanName,
+            period_year: year,
+            period_month: month,
+            shipping_line: lineGroup,
+            theme_id: themeId,
+            slide_count: totalSlides,
+            payload,
+          }),
+        }
+      );
+      if (res.ok) {
+        const d = await res.json();
+        if (d.item) {
+          setActiveDraftId(d.item.id);
+          setActiveDraftName(d.item.name);
+        }
+        await refreshDraftsList();
+        setSaveModalOpen(false);
+        setLastSavedAt(
+          new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+        );
+        setAutoSaveStatus("saved");
+        flashNotice(`Draft "${cleanName}" berhasil disimpan ke database!`);
+      }
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  const handleLoadDraft = (dr: PptDraftRecord) => {
+    applyDraftPayload(dr.payload || {});
+    if (dr.is_autosave === 0) {
+      setActiveDraftId(dr.id);
+      setActiveDraftName(dr.name);
+    } else {
+      setActiveDraftId(null);
+      setActiveDraftName("");
+    }
+    setDraftModalOpen(false);
+    flashNotice(`Draft "${dr.name}" berhasil dimuat — silakan lanjutkan pengeditan.`);
+  };
+
+  const handleDeleteDraft = async (id: number, name: string) => {
+    if (!confirm(`Hapus draft "${name}" secara permanen?`)) return;
+    const res = await apiFetch(`/api/ppt-drafts/${id}`, { method: "DELETE" });
+    if (res.ok) {
+      if (activeDraftId === id) {
+        setActiveDraftId(null);
+        setActiveDraftName("");
+      }
+      await refreshDraftsList();
+      flashNotice(`Draft "${name}" dihapus.`);
+    }
+  };
+
+  const handleResetToDefault = () => {
+    if (!confirm("Reset editor Studio PPT ke pengaturan awal? Draft yang sudah disimpan tetap aman.")) return;
+    setActiveDraftId(null);
+    setActiveDraftName("");
+    setActiveSlide(1);
+    setThemeId("ocean");
+    setLineGroup("NYK LINE");
+    setCompanyDisplayName("NYK LINE INDONESIA");
+    setBorKsopTarget(70);
+    setUshKsopTarget(140);
+    setEtBtKsopTarget(70);
+    setYorKsopTarget(65);
+    setPrevYearTotal("24268");
+    setPrevMonthTotal("21346");
+    setYorRealStr(DEFAULT_YOR_REAL);
+    setYorPredStr(DEFAULT_YOR_PRED);
+    setYorRealPlan(38328);
+    setYorRealActual(35144);
+    setYorPredPlan(34641);
+    setNotesSlide3("");
+    setNotesSlide4("");
+    setNotesSlide5("");
+    setNotesSlide6("");
+    setNotesSlide7("");
+    setClosingText("THANK YOU...");
+    setLogoDanantaraData("");
+    setLogoPelindoData("");
+    setShipImageData("");
+    setQrImageData("");
+    setInfoSlides([
+      {
+        id: 1,
+        title: "INFORMATION",
+        subtitle: "TINDAK LANJUT OPERASIONAL & YOKOTEN",
+        followUp:
+          "Telah dilakukan kegiatan Yokoten kepada Personil Operasi (Driver) Group A, selanjutnya akan dilakukan untuk Group B & C",
+        photos: ["", "", ""],
+        photoNotes: [
+          "Telah dilakukan kegiatan Yokoten kepada Personil Operasi (Driver) Group A, selanjutnya akan dilakukan untuk Group B & C",
+          "",
+          "",
+        ],
+      },
+    ]);
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      // ignore
+    }
+    setDraftModalOpen(false);
+    flashNotice("Editor Studio PPT direset ke template standar.");
+  };
+
   const dynamicSlideList: [string, string, string][] = [
     ...FIXED_SLIDE_META,
     ...infoSlides.map((_, idx): [string, string, string] => [
       `${9 + idx}. Info${infoSlides.length > 1 ? ` #${idx + 1}` : ""}`,
       `Slide ${9 + idx} — Information #${idx + 1} (dari ${infoSlides.length})`,
-      "Tambah slide Information sebanyak yang dibutuhkan, tarik data dari Near-Miss, dan unggah 3 foto.",
+      "Tambah slide Information sebanyak yang dibutuhkan, unggah 3 foto, dan isi catatan di bawah masing-masing foto.",
     ]),
     [
       `${totalSlides}. Thank You`,
@@ -264,6 +684,7 @@ function PptGeneratorContent() {
         subtitle: "",
         followUp: "Tindak lanjut PT Indonesia Kendaraan Terminal Tbk...",
         photos: ["", "", ""],
+        photoNotes: ["Tindak lanjut PT Indonesia Kendaraan Terminal Tbk...", "", ""],
       },
     ]);
     setActiveSlide(8 + nextIdx);
@@ -282,17 +703,37 @@ function PptGeneratorContent() {
     );
   };
 
+  const updatePhotoNote = (photoIdx: number, val: string) => {
+    if (!curInfo) return;
+    const nextNotes = [
+      curInfo.photoNotes?.[0] ?? curInfo.followUp ?? "",
+      curInfo.photoNotes?.[1] || "",
+      curInfo.photoNotes?.[2] || "",
+    ];
+    nextNotes[photoIdx] = val;
+    updateCurrentInfo({
+      photoNotes: nextNotes,
+      ...(photoIdx === 0 ? { followUp: val } : {}),
+    });
+  };
+
   const pullNearMissIntoInfo = () => {
     const nm = nearMisses.find((x) => x.id === pullNmId);
     if (!nm || !curInfo) return;
     const nextPhotos = [...(curInfo.photos || ["", "", ""])];
     if (nm.before_photo) nextPhotos[0] = nm.before_photo;
     if (nm.after_photo) nextPhotos[1] = nm.after_photo;
+    const mainFollowUp = `${nm.corrective_action || nm.description}${nm.report_no ? ` [No. BA: ${nm.report_no}]` : ""}`;
+    const note2 = nm.after_photo
+      ? `Bukti Tindak Lanjut PT IKT Tbk — Status: ${nm.status}${nm.closed_date ? ` (${nm.closed_date})` : ""}`
+      : nm.preventive_action || `Status Tindak Lanjut: ${nm.status} (Tahap ${nm.followup_stage}/5)`;
+    const note3 = nm.ikt_pic ? `PIC: ${nm.ikt_pic} (${nm.ikt_division})` : "";
     updateCurrentInfo({
       title: `INFORMATION — ${nm.code}`,
       subtitle: `${nm.vessel_name} V.${nm.voyage} (${nm.category}) • Status PT IKT: ${nm.status}`,
-      followUp: `${nm.corrective_action || nm.description}${nm.report_no ? ` [No. BA: ${nm.report_no}]` : ""}`,
+      followUp: mainFollowUp,
       photos: nextPhotos,
+      photoNotes: [mainFollowUp, note2, note3],
     });
   };
 
@@ -349,8 +790,9 @@ function PptGeneratorContent() {
           infoSlides: infoSlides.map((sl) => ({
             title: sl.title,
             subtitle: sl.subtitle,
-            followUp: sl.followUp,
+            followUp: sl.photoNotes?.[0] ?? sl.followUp,
             photos: sl.photos,
+            photoNotes: sl.photoNotes,
           })),
         }),
       });
@@ -470,13 +912,15 @@ function PptGeneratorContent() {
   const safeIdx = Math.max(0, Math.min(activeSlide - 1, dynamicSlideList.length - 1));
   const [, slideTitle, slideDesc] = dynamicSlideList[safeIdx];
 
+  const namedDraftsCount = drafts.filter((d) => d.is_autosave === 0).length;
+
   return (
     <div>
       <div className="page-header">
         <div>
           <h1>Studio Generator PowerPoint (.pptx) — {totalSlides} Slide ({monthLabel} {year})</h1>
           <p>
-            Pilih 6 tema presentasi instan (berlaku pada pratinjau &amp; file .pptx), dual logo Danantara &amp; Pelindo, serta multi-slide Information.
+            Pilih 6 tema presentasi instan, dual logo Danantara &amp; Pelindo, multi-slide Information, serta <strong>Auto-Save Draft</strong> agar pekerjaan tidak hilang saat berpindah menu.
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -492,6 +936,21 @@ function PptGeneratorContent() {
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              refreshDraftsList();
+              setDraftModalOpen(true);
+            }}
+          >
+            <FolderOpen size={15} />
+            <span>Draft ({namedDraftsCount})</span>
+          </button>
+          <button type="button" className="btn btn-outline" onClick={handleOpenSaveDraft}>
+            <Save size={15} />
+            <span>{activeDraftId ? "Update Draft" : "Simpan Draft"}</span>
+          </button>
           <button type="button" className="btn btn-outline" onClick={addInfoSlide}>
             <Plus size={15} />
             <span>Tambah Slide Info</span>
@@ -506,6 +965,48 @@ function PptGeneratorContent() {
             <span>{generating ? `Menyusun ${totalSlides} Slide...` : `Download PPTX (${totalSlides} Slide)`}</span>
           </button>
         </div>
+      </div>
+
+      {/* AUTO-SAVE & ACTIVE DRAFT STATUS STRIP */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+          marginBottom: 12,
+          padding: "8px 14px",
+          borderRadius: 10,
+          background: "var(--bg-surface)",
+          border: "1px solid var(--border)",
+          fontSize: 12,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              fontWeight: 700,
+              color: autoSaveStatus === "saving" ? "var(--warning)" : "var(--success)",
+            }}
+          >
+            {autoSaveStatus === "saving" ? <Clock size={14} /> : <CheckCircle2 size={14} />}
+            {autoSaveStatus === "saving"
+              ? "Menyimpan perubahan otomatis..."
+              : lastSavedAt
+              ? `Auto-save aktif • Tersimpan otomatis pukul ${lastSavedAt}`
+              : "Auto-save aktif — aman berpindah menu kapan saja"}
+          </span>
+          {activeDraftName && (
+            <span className="badge badge-info">Draft Aktif: {activeDraftName}</span>
+          )}
+        </div>
+        {draftNotice && (
+          <span style={{ fontWeight: 700, color: "#10B981" }}>✓ {draftNotice}</span>
+        )}
       </div>
 
       {/* 6-THEME SWITCHER STRIP */}
@@ -1093,90 +1594,89 @@ function PptGeneratorContent() {
                 </div>
               )}
 
-              {/* SLIDE 9+: INFORMATION (Exact PDF Asymmetric 1+2 Photo & Bottom-Left Tindak Lanjut Layout) */}
+              {/* SLIDE 9+: INFORMATION — 3 Photos with Individual Notes Boxes Below Each Photo */}
               {isInfoSlide && curInfo && (
-                <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.05fr) minmax(0, 1.35fr)", gap: 12, alignItems: "center", flex: 1 }}>
-                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    {curInfo.photos?.[0] ? (
-                      <div
-                        style={{
-                          height: 190,
-                          borderRadius: 8,
-                          background: pt.isDark ? "rgba(15, 23, 42, 0.55)" : "rgba(255, 255, 255, 0.78)",
-                          border: pt.isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(15,23,42,0.14)",
-                          padding: 4,
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          overflow: "hidden",
-                        }}
-                      >
-                        <img
-                          src={curInfo.photos[0]}
-                          alt="Foto 1"
-                          style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: 6, display: "block" }}
-                        />
-                      </div>
-                    ) : (
-                      <div style={{ height: 190, borderRadius: 8, border: "2px dashed #64748b", background: "rgba(255,255,255,0.78)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11.5, fontWeight: 700, color: "#475569" }}>
-                        Foto Dokumentasi #1
-                      </div>
-                    )}
-                    <div
-                      style={{
-                        background: pt.pillHex,
-                        color: pt.pillTextHex,
-                        borderRadius: 20,
-                        padding: "12px 14px",
-                        fontSize: 11.5,
-                        fontWeight: 700,
-                        textAlign: "center",
-                        lineHeight: 1.45,
-                        whiteSpace: "pre-line",
-                        minHeight: 105,
-                        display: "flex",
-                        flexDirection: "column",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <div style={{ marginBottom: 4 }}>Tindak Lanjut :</div>
-                      <div>{curInfo.followUp}</div>
-                    </div>
-                  </div>
+                <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 8, flex: 1 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr)", gap: 10, alignItems: "stretch", flex: 1 }}>
+                    {[0, 1, 2].map((i) => {
+                      const noteText =
+                        i === 0
+                          ? curInfo.photoNotes?.[0] ?? curInfo.followUp
+                          : curInfo.photoNotes?.[i] || "";
+                      const hasNote = Boolean(noteText.trim());
+                      return (
+                        <div key={i} style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+                          {curInfo.photos?.[i] ? (
+                            <div
+                              style={{
+                                height: 178,
+                                borderRadius: 8,
+                                background: pt.isDark ? "rgba(15, 23, 42, 0.55)" : "rgba(255, 255, 255, 0.78)",
+                                border: pt.isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(15,23,42,0.14)",
+                                padding: 4,
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                overflow: "hidden",
+                              }}
+                            >
+                              <img
+                                src={curInfo.photos[i]}
+                                alt={`Foto ${i + 1}`}
+                                style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: 6, display: "block" }}
+                              />
+                            </div>
+                          ) : (
+                            <div
+                              style={{
+                                height: 178,
+                                borderRadius: 8,
+                                border: "2px dashed #64748b",
+                                background: "rgba(255,255,255,0.78)",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                fontSize: 11.5,
+                                fontWeight: 700,
+                                color: "#475569",
+                              }}
+                            >
+                              Foto Dokumentasi #{i + 1}
+                            </div>
+                          )}
 
-                  <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: "100%", gap: 10 }}>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: "auto", marginBottom: "auto" }}>
-                      {[1, 2].map((i) =>
-                        curInfo.photos?.[i] ? (
+                          {/* Individual Note Box underneath each photo */}
                           <div
-                            key={i}
                             style={{
-                              height: 185,
-                              borderRadius: 8,
-                              background: pt.isDark ? "rgba(15, 23, 42, 0.55)" : "rgba(255, 255, 255, 0.78)",
-                              border: pt.isDark ? "1px solid rgba(255,255,255,0.16)" : "1px solid rgba(15,23,42,0.14)",
-                              padding: 4,
+                              background: hasNote || i === 0 ? pt.pillHex : "rgba(15, 23, 42, 0.16)",
+                              color: hasNote || i === 0 ? pt.pillTextHex : pt.isDark ? "rgba(255,255,255,0.75)" : "#0f172a",
+                              border: hasNote || i === 0 ? "none" : "1.5px dashed rgba(15,23,42,0.32)",
+                              borderRadius: 16,
+                              padding: "10px 12px",
+                              fontSize: 10.8,
+                              fontWeight: 700,
+                              textAlign: "center",
+                              lineHeight: 1.4,
+                              whiteSpace: "pre-line",
+                              minHeight: 96,
+                              flex: 1,
                               display: "flex",
-                              alignItems: "center",
+                              flexDirection: "column",
                               justifyContent: "center",
-                              overflow: "hidden",
                             }}
                           >
-                            <img
-                              src={curInfo.photos[i]}
-                              alt={`Foto ${i + 1}`}
-                              style={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: 6, display: "block" }}
-                            />
+                            <div style={{ marginBottom: 3, opacity: 0.92 }}>
+                              {i === 0 ? "Tindak Lanjut :" : `Catatan Foto ${i + 1} :`}
+                            </div>
+                            <div style={{ fontStyle: hasNote ? "normal" : "italic", opacity: hasNote ? 1 : 0.72 }}>
+                              {hasNote ? noteText : `Tulis catatan Foto #${i + 1} di panel kanan...`}
+                            </div>
                           </div>
-                        ) : (
-                          <div key={i} style={{ height: 185, borderRadius: 8, border: "2px dashed #64748b", background: "rgba(255,255,255,0.78)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11.5, fontWeight: 700, color: "#475569" }}>
-                            Foto Dokumentasi #{i + 1}
-                          </div>
-                        )
-                      )}
-                    </div>
-                    <div style={{ alignSelf: "flex-end" }}>{renderShipGraphic(42)}</div>
+                        </div>
+                      );
+                    })}
                   </div>
+                  <div style={{ alignSelf: "flex-end" }}>{renderShipGraphic(36)}</div>
                 </div>
               )}
 
@@ -1496,45 +1996,78 @@ function PptGeneratorContent() {
                   <label>Subjudul / Topik</label>
                   <input className="input" value={curInfo.subtitle} onChange={(e) => updateCurrentInfo({ subtitle: e.target.value })} />
                 </div>
-                <div className="field">
-                  <label>Teks Tindak Lanjut PT IKT Tbk</label>
-                  <textarea className="textarea" rows={3} value={curInfo.followUp} onChange={(e) => updateCurrentInfo({ followUp: e.target.value })} />
-                </div>
-                {[0, 1, 2].map((i) => (
-                  <div className="field" key={i}>
-                    <label>Foto Dokumentasi Lapangan #{i + 1}</label>
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <label className="btn btn-outline btn-sm" style={{ flex: 1, cursor: "pointer" }}>
-                        <Upload size={14} /> {curInfo.photos?.[i] ? `Ganti Foto #${i + 1} ✓` : `Upload Foto #${i + 1}`}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          hidden
-                          onChange={(e) =>
-                            handleUpload(e.target.files?.[0], (url) => {
-                              const next = [...(curInfo.photos || ["", "", ""])];
-                              next[i] = url;
-                              updateCurrentInfo({ photos: next });
-                            })
+                {[0, 1, 2].map((i) => {
+                  const noteVal =
+                    i === 0
+                      ? curInfo.photoNotes?.[0] ?? curInfo.followUp ?? ""
+                      : curInfo.photoNotes?.[i] || "";
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        padding: 10,
+                        borderRadius: 10,
+                        background: "var(--bg-subtle)",
+                        border: "1px solid var(--border)",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 8,
+                      }}
+                    >
+                      <div className="field" style={{ marginBottom: 0 }}>
+                        <label>Foto Dokumentasi Lapangan #{i + 1}</label>
+                        <div style={{ display: "flex", gap: 6 }}>
+                          <label className="btn btn-outline btn-sm" style={{ flex: 1, cursor: "pointer" }}>
+                            <Upload size={14} /> {curInfo.photos?.[i] ? `Ganti Foto #${i + 1} ✓` : `Upload Foto #${i + 1}`}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              hidden
+                              onChange={(e) =>
+                                handleUpload(e.target.files?.[0], (url) => {
+                                  const next = [...(curInfo.photos || ["", "", ""])];
+                                  next[i] = url;
+                                  updateCurrentInfo({ photos: next });
+                                })
+                              }
+                            />
+                          </label>
+                          {curInfo.photos?.[i] && (
+                            <button
+                              type="button"
+                              className="btn btn-danger btn-sm"
+                              onClick={() => {
+                                const next = [...(curInfo.photos || ["", "", ""])];
+                                next[i] = "";
+                                updateCurrentInfo({ photos: next });
+                              }}
+                            >
+                              Hapus
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <div className="field" style={{ marginBottom: 0 }}>
+                        <label style={{ fontSize: 11.5 }}>
+                          {i === 0
+                            ? "Catatan Foto #1 (Tindak Lanjut PT IKT Tbk)"
+                            : `Catatan di bawah Foto #${i + 1}`}
+                        </label>
+                        <textarea
+                          className="textarea"
+                          rows={2}
+                          value={noteVal}
+                          onChange={(e) => updatePhotoNote(i, e.target.value)}
+                          placeholder={
+                            i === 0
+                              ? "Tulis uraian tindak lanjut PT IKT Tbk..."
+                              : `Opsional — tulis keterangan untuk Foto #${i + 1}...`
                           }
                         />
-                      </label>
-                      {curInfo.photos?.[i] && (
-                        <button
-                          type="button"
-                          className="btn btn-danger btn-sm"
-                          onClick={() => {
-                            const next = [...(curInfo.photos || ["", "", ""])];
-                            next[i] = "";
-                            updateCurrentInfo({ photos: next });
-                          }}
-                        >
-                          Hapus
-                        </button>
-                      )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </>
             )}
 
@@ -1561,6 +2094,166 @@ function PptGeneratorContent() {
           </div>
         </div>
       </div>
+
+      {/* SAVE NAMED DRAFT MODAL */}
+      {saveModalOpen && (
+        <div
+          className="nx-modal-bg"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSaveModalOpen(false);
+          }}
+        >
+          <div className="nx-modal-card" style={{ maxWidth: 460, display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div>
+                <div style={{ fontSize: 16, fontWeight: 800 }}>Simpan Draft Presentasi PPT</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                  Tersimpan permanen di database — aman berpindah menu atau dilanjutkan lain waktu.
+                </div>
+              </div>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setSaveModalOpen(false)}>
+                <X size={15} />
+              </button>
+            </div>
+            <div className="field">
+              <label>Nama Draft Presentasi</label>
+              <input
+                className="input"
+                value={draftNameInput}
+                onChange={(e) => setDraftNameInput(e.target.value)}
+                placeholder={`Contoh: Draft ${lineGroup} — ${monthLabel} ${year}`}
+                autoFocus
+              />
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => setSaveModalOpen(false)}>
+                Batal
+              </button>
+              {activeDraftId && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={savingDraft}
+                  onClick={() => handleConfirmSaveDraft(true)}
+                >
+                  Simpan sebagai Draft Baru
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={savingDraft}
+                onClick={() => handleConfirmSaveDraft(false)}
+              >
+                <Save size={14} /> {savingDraft ? "Menyimpan..." : activeDraftId ? "Perbarui Draft" : "Simpan Draft"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DRAFT MANAGER MODAL */}
+      {draftModalOpen && (
+        <div
+          className="nx-modal-bg"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDraftModalOpen(false);
+          }}
+        >
+          <div className="nx-modal-card" style={{ maxWidth: 720, display: "flex", flexDirection: "column", gap: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--border)", paddingBottom: 10 }}>
+              <div>
+                <div style={{ fontSize: 16, fontWeight: 800 }}>Daftar Draft Studio PPT</div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                  Pilih draft yang ingin dilanjutkan kembali, termasuk hasil Auto-Save terakhir.
+                </div>
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" className="btn btn-outline btn-sm" onClick={handleResetToDefault}>
+                  <RotateCcw size={14} /> Reset Default
+                </button>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setDraftModalOpen(false)}>
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
+
+            {drafts.length === 0 ? (
+              <div style={{ textAlign: "center", padding: "32px 16px", color: "var(--text-muted)", fontSize: 13 }}>
+                Belum ada draft PPT tersimpan. Mulai edit slide atau klik <strong>Simpan Draft</strong>.
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10, maxHeight: "58vh", overflowY: "auto" }}>
+                {drafts.map((dr) => {
+                  const th = PPT_THEMES[dr.theme_id] || PPT_THEMES.ocean;
+                  const mName = MONTH_NAMES_ID[(dr.period_month || 1) - 1] || dr.period_month;
+                  const isCurrent = activeDraftId === dr.id;
+                  return (
+                    <div
+                      key={dr.id}
+                      style={{
+                        padding: "12px 14px",
+                        borderRadius: 12,
+                        border: isCurrent ? "2px solid var(--accent)" : "1px solid var(--border)",
+                        background: "var(--bg-subtle)",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 12,
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, flex: 1 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                          <span style={{ fontWeight: 800, fontSize: 14, color: "var(--text-primary)" }}>
+                            {dr.name}
+                          </span>
+                          {dr.is_autosave === 1 && (
+                            <span className="badge badge-warning">AUTO-SAVE</span>
+                          )}
+                          {isCurrent && (
+                            <span className="badge badge-success">AKTIF</span>
+                          )}
+                        </div>
+                        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", fontSize: 12, color: "var(--text-secondary)", alignItems: "center" }}>
+                          <span>{dr.shipping_line}</span>
+                          <span>•</span>
+                          <span>{mName} {dr.period_year}</span>
+                          <span>•</span>
+                          <span>{dr.slide_count} Slide</span>
+                          <span>•</span>
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                            <span style={{ width: 9, height: 9, borderRadius: 99, background: th.sw[1], display: "inline-block" }} />
+                            {th.name}
+                          </span>
+                          <span>•</span>
+                          <span className="mono" style={{ fontSize: 11 }}>{dr.updated_at.replace("T", " ").slice(0, 16)}</span>
+                        </div>
+                      </div>
+                      <div style={{ display: "flex", gap: 6 }}>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => handleLoadDraft(dr)}
+                        >
+                          Lanjutkan Draft
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-danger btn-sm"
+                          onClick={() => handleDeleteDraft(dr.id, dr.name)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

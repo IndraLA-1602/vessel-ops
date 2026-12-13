@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { Lock, ShieldCheck, User } from "lucide-react";
-import AnimatedMaritimeBanner from "@/components/AnimatedMaritimeBanner";
 import { setStoredToken } from "@/lib/client-auth";
 import { UserSession } from "@/lib/types";
 
@@ -50,109 +49,60 @@ export default function LoginView({
   };
 
   return (
-    <div className="login-fullbleed">
-      {/* FULL-BLEED ANIMATED PT IKT (IPCC) BACKGROUND */}
-      <div className="login-bg-layer">
-        <AnimatedMaritimeBanner uid="login" hideBadges />
-      </div>
+    <div className="login-minimal">
+      <div className="login-minimal-grid-bg" aria-hidden="true" />
+      <div className="login-minimal-glow" aria-hidden="true" />
 
-      {/* SMOOTH DIRECTIONAL LEFT-TO-RIGHT TRANSPARENT GRADIENT OVERLAY */}
-      <div className="login-gradient-overlay" aria-hidden="true" />
-
-      {/* FOREGROUND TWO-COLUMN CONTENT: FLOATING LEFT WELCOME + RIGHT LOGIN FORM */}
       <div className="login-content-grid">
-        {/* Left Floating Welcome, Official Pelindo IPCC Logo & Brief Info (NO Card Box) */}
+        {/* Left: Clean Corporate Identity & Brief Info */}
         <section className="login-welcome">
-          <div
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              padding: "10px 18px",
-              borderRadius: 16,
-              background: "#FFFFFF",
-              boxShadow: "0 16px 36px -12px rgba(0, 0, 0, 0.55)",
-              width: "fit-content",
-            }}
-          >
+          <div className="login-logo-pill">
             <img
               src="/images/pelindo-ipcc-logo.png"
               alt="Pelindo Multi Terminal — IPCC Terminal Kendaraan"
-              style={{ height: 42, width: "auto", objectFit: "contain", display: "block" }}
+              style={{ height: 38, width: "auto", objectFit: "contain", display: "block" }}
             />
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 540 }}>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "5px 14px",
-                borderRadius: 999,
-                fontSize: 11.5,
-                fontWeight: 800,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                color: "#7DD3FC",
-                background: "rgba(14, 165, 233, 0.16)",
-                border: "1px solid rgba(56, 189, 248, 0.35)",
-                backdropFilter: "blur(8px)",
-                width: "fit-content",
-              }}
-            >
-              <span
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
-                  background: "#34D399",
-                  boxShadow: "0 0 8px #34D399",
-                }}
-              />
-              <span>PT Indonesia Kendaraan Terminal Tbk (IPCC)</span>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 480 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: "#38BDF8" }}>
+              PT Indonesia Kendaraan Terminal Tbk (IPCC)
             </div>
 
             <h1 className="login-welcome-title">
-              Selamat Datang di <span style={{ color: "#38BDF8" }}>RENDAL Vessel Ops</span>
+              RENDAL Vessel Ops
             </h1>
 
             <p className="login-welcome-desc">
-              Portal pengendalian operasi kapal RoRo / PCC, monitoring realisasi bongkar muat bulanan Terminal Tanjung Priok (TPT II), Track &amp; Trace Near-Miss HSSE, dan Studio Presentasi Eksekutif terintegrasi.
+              Portal terpadu pengendalian operasi kapal RoRo / PCC Terminal Tanjung Priok (TPT II), evaluasi kinerja pelayaran, Track &amp; Trace Near-Miss HSSE, Studio PPT, dan arsip notulensi rapat bulanan.
             </p>
           </div>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, fontSize: 12.5, fontWeight: 600 }}>
-            <span className="login-pill">✓ Excel Dinamis (.xlsx)</span>
-            <span className="login-pill">✓ Track &amp; Trace Near-Miss</span>
-            <span className="login-pill">✓ Studio PPT 6 Tema</span>
+          <div className="login-feature-list">
+            <div className="login-feature-item">
+              <span className="login-feature-dot" />
+              <span>Realisasi Kapal &amp; Rekapitulasi Excel (.xlsx)</span>
+            </div>
+            <div className="login-feature-item">
+              <span className="login-feature-dot" />
+              <span>Track &amp; Trace Near-Miss HSSE &amp; Arsip Notulensi</span>
+            </div>
+            <div className="login-feature-item">
+              <span className="login-feature-dot" />
+              <span>Studio Presentasi PowerPoint (.pptx) Otomatis</span>
+            </div>
           </div>
         </section>
 
-        {/* Right Floating Executive Login Form Card */}
+        {/* Right: Clean Minimal Login Form */}
         <section className="login-form-col">
           <div className="login-glass-card">
             <div style={{ marginBottom: 22 }}>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  fontSize: 11.5,
-                  fontWeight: 800,
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                  color: "#38BDF8",
-                  marginBottom: 6,
-                }}
-              >
-                <ShieldCheck size={14} />
-                <span>Executive Access</span>
-              </div>
-              <h2 style={{ fontSize: 22, fontWeight: 800, color: "#FFFFFF", letterSpacing: "-0.015em" }}>
+              <h2 style={{ fontSize: 21, fontWeight: 800, color: "#F8FAFC", letterSpacing: "-0.015em", margin: 0 }}>
                 Masuk ke Sistem
               </h2>
-              <p style={{ fontSize: 13, color: "#CBD5E1", marginTop: 4, lineHeight: 1.5 }}>
-                Gunakan akun sesuai hak akses (Admin, Operator, atau Viewer).
+              <p style={{ fontSize: 13, color: "#94A3B8", marginTop: 4, lineHeight: 1.5 }}>
+                Silakan masuk dengan akun operasional Anda.
               </p>
             </div>
 
@@ -169,7 +119,7 @@ export default function LoginView({
                       left: 11,
                       top: "50%",
                       transform: "translateY(-50%)",
-                      color: "#94A3B8",
+                      color: "#64748B",
                     }}
                   />
                   <input
@@ -195,7 +145,7 @@ export default function LoginView({
                       left: 11,
                       top: "50%",
                       transform: "translateY(-50%)",
-                      color: "#94A3B8",
+                      color: "#64748B",
                     }}
                   />
                   <input
@@ -219,13 +169,13 @@ export default function LoginView({
                 disabled={loading}
               >
                 <ShieldCheck size={16} />
-                <span>{loading ? "Memverifikasi..." : "Masuk Command Center"}</span>
+                <span>{loading ? "Memverifikasi..." : "Masuk"}</span>
               </button>
             </form>
 
-            <div className="demo-accounts" style={{ borderTopColor: "rgba(255, 255, 255, 0.14)" }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: "#CBD5E1" }}>
-                Akun Bawaan (klik untuk isi cepat):
+            <div className="demo-accounts" style={{ borderTopColor: "rgba(148, 163, 184, 0.16)" }}>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: "#94A3B8" }}>
+                Akses Cepat Akun Demo:
               </div>
               <div className="demo-btn-row">
                 <button
@@ -250,10 +200,10 @@ export default function LoginView({
                   Viewer
                 </button>
               </div>
-              <div style={{ fontSize: 11.5, color: "#94A3B8", marginTop: 10, lineHeight: 1.5 }}>
-                <strong style={{ color: "#E2E8F0" }}>Admin</strong>: full akses •{" "}
-                <strong style={{ color: "#E2E8F0" }}>Operator</strong>: input/edit kapal •{" "}
-                <strong style={{ color: "#E2E8F0" }}>Viewer</strong>: lihat laporan &amp; export
+              <div style={{ fontSize: 11, color: "#64748B", marginTop: 10, lineHeight: 1.5 }}>
+                <strong style={{ color: "#CBD5E1" }}>Admin</strong>: full akses •{" "}
+                <strong style={{ color: "#CBD5E1" }}>Operator</strong>: input/edit •{" "}
+                <strong style={{ color: "#CBD5E1" }}>Viewer</strong>: lihat &amp; export
               </div>
             </div>
           </div>
