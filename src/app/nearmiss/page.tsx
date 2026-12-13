@@ -285,7 +285,7 @@ function NearMissContent() {
   };
 
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto" }}>
+    <div style={{ maxWidth: 1480, margin: "0 auto" }}>
       <div className={reportView ? "no-print" : undefined}>
       <div className="page-header">
         <div>

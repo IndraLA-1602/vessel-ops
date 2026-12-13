@@ -372,7 +372,7 @@ textarea {
 .page-content {
   padding: 24px;
   flex: 1;
-  max-width: 1280px;
+  max-width: 1680px;
   width: 100%;
   margin: 0 auto;
 }
@@ -1019,13 +1019,13 @@ textarea {
 /* ===== DASHBOARD HERO BANNER & VERTICAL TIMELINE SPINE ===== */
 .hero-banner-grid {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 1fr) 460px;
   align-items: stretch;
 }
 .hero-banner-visual {
-  height: 255px;
-  min-height: 240px;
-  max-height: 265px;
+  height: 245px;
+  min-height: 235px;
+  max-height: 255px;
   border-left: 1px solid rgba(255, 255, 255, 0.1);
   overflow: hidden;
 }
@@ -1054,6 +1054,12 @@ textarea {
   align-items: center;
   padding-bottom: 22px;
   border-bottom: 1px solid rgba(59, 130, 246, 0.28);
+}
+
+@media (max-width: 1280px) {
+  .hero-banner-grid {
+    grid-template-columns: minmax(0, 1fr) 390px;
+  }
 }
 
 @media (max-width: 960px) {
