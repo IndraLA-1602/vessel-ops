@@ -59,7 +59,7 @@ export default function LoginView({
           <div>
             <img
               src="/images/pelindo-white-logo.png"
-              alt="Pelindo — Sinergi Lokaseva Multi Terminal Indonesia"
+              alt="Pelindo Multi Terminal — IPCC Terminal Kendaraan"
               style={{ height: 48, width: "auto", maxWidth: 260, objectFit: "contain", display: "block" }}
             />
           </div>

@@ -272,7 +272,7 @@ export default function AppShell({
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "4px 4px 2px" }}>
               <img
                 src="/images/pelindo-white-logo.png"
-                alt="Pelindo — Sinergi Lokaseva Multi Terminal Indonesia"
+                alt="Pelindo Multi Terminal — IPCC Terminal Kendaraan"
                 style={{ height: 36, width: "auto", maxWidth: "100%", objectFit: "contain", display: "block" }}
               />
               {sidebarOpen && (
