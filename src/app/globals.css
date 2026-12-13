@@ -45,6 +45,11 @@
 
   --sidebar-w: 256px;
   --topbar-h: 64px;
+
+  /* Compatibility aliases used across Near-Miss & Studio PPT views */
+  --text: var(--text-primary);
+  --muted: var(--text-muted);
+  --card-bg: var(--bg-surface);
 }
 
 [data-theme="sapphire"] {
@@ -1230,9 +1235,27 @@ textarea {
 /* Contextual PPT Studio Layout */
 .ppt-studio-grid {
   display: grid;
-  grid-template-columns: 1.7fr 1fr;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   gap: 18px;
   align-items: start;
+}
+.ppt-studio-grid > *,
+.grid-2 > *,
+.kpi-grid > * {
+  min-width: 0;
+}
+.main-area {
+  overflow-x: clip;
+}
+button {
+  color: inherit;
+}
+select option {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+.tab-btn:hover {
+  color: var(--text-primary);
 }
 .slide-filmstrip {
   display: flex;
@@ -1240,6 +1263,7 @@ textarea {
   overflow-x: auto;
   padding-bottom: 4px;
   margin-bottom: 12px;
+  max-width: 100%;
 }
 .slide-pill {
   padding: 6px 11px;
@@ -1253,9 +1277,9 @@ textarea {
   white-space: nowrap;
 }
 .slide-pill.active {
-  background: var(--bg-navy);
+  background: var(--accent);
   color: #ffffff;
-  border-color: var(--bg-navy);
+  border-color: var(--accent);
 }
 .slide-canvas-preview {
   border-radius: 14px;
@@ -1263,6 +1287,18 @@ textarea {
   background: linear-gradient(135deg, #3aaee0 0%, #7fe5f7 100%);
   border: 1px solid var(--border);
   min-height: 360px;
+  overflow-x: auto;
+}
+.slide-canvas-preview .data-table td {
+  border-color: #e2e8f0;
+}
+.slide-canvas-preview .data-table tbody tr:hover td {
+  background: rgba(14, 165, 233, 0.08);
+}
+.slide-canvas-preview .data-table tfoot td {
+  background: #e2e8f0;
+  color: #0f172a;
+  border-top-color: #cbd5e1;
 }
 
 @media (max-width: 1080px) {

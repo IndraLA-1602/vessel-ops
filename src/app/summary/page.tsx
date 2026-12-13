@@ -193,20 +193,20 @@ function SummaryContent() {
                 vessels.map((v, idx) => (
                   <tr key={v.id}>
                     <td className="center mono">{idx + 1}</td>
-                    <td className="sticky-col" style={{ background: "#fff" }}>
+                    <td className="sticky-col" style={{ background: "var(--bg-surface)" }}>
                       <Link
                         href={`/vessels/${v.id}`}
                         style={{ fontWeight: 700, color: "var(--accent)" }}
                       >
                         {v.vessel_name}
                       </Link>
-                      <div className="mono" style={{ fontSize: 11, color: "#64748b" }}>
+                      <div className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
                         {v.voyage}
                       </div>
                     </td>
                     <td>
                       <div style={{ fontWeight: 600 }}>{v.shipping_line}</div>
-                      <div style={{ fontSize: 11, color: "#64748b" }}>{v.shipping_agent}</div>
+                      <div style={{ fontSize: 11, color: "var(--text-muted)" }}>{v.shipping_agent}</div>
                     </td>
                     <td className="right mono">{v.loa}</td>
                     <td className="right mono">{v.gt.toLocaleString("id-ID")}</td>
@@ -253,7 +253,7 @@ function SummaryContent() {
                         <td className="right mono">{v.act_disc_unitized}</td>
                         <td className="right mono">{v.act_disc_motor}</td>
                         <td className="right mono">{v.act_disc_maffi}</td>
-                        <td className="right mono" style={{ fontWeight: 700, background: "#f8fafc" }}>
+                        <td className="right mono" style={{ fontWeight: 700, background: "var(--bg-subtle)" }}>
                           {v.kpi.act_disc_total.toLocaleString("id-ID")}
                         </td>
                         <td className="right mono">{v.act_load_cbu}</td>
@@ -263,10 +263,10 @@ function SummaryContent() {
                         <td className="right mono">{v.act_load_unitized}</td>
                         <td className="right mono">{v.act_load_motor}</td>
                         <td className="right mono">{v.act_load_maffi}</td>
-                        <td className="right mono" style={{ fontWeight: 700, background: "#f8fafc" }}>
+                        <td className="right mono" style={{ fontWeight: 700, background: "var(--bg-subtle)" }}>
                           {v.kpi.act_load_total.toLocaleString("id-ID")}
                         </td>
-                        <td className="right mono" style={{ fontWeight: 700, color: "var(--bg-navy)" }}>
+                        <td className="right mono" style={{ fontWeight: 700, color: "var(--text-primary)" }}>
                           {v.kpi.act_grand_total.toLocaleString("id-ID")}
                         </td>
                         <td className="right mono">{formatDurationHM(v.kpi.bt_minutes)}</td>

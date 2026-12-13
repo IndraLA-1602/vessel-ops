@@ -638,7 +638,7 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                   alignItems: "center",
                 }}
               >
-                <label style={{ fontSize: 12.5, fontWeight: 600, color: "#334155" }}>{label}</label>
+                <label style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-secondary)" }}>{label}</label>
                 <input
                   type="date"
                   className="input input-sm mono"
@@ -692,7 +692,7 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                   alignItems: "center",
                 }}
               >
-                <label style={{ fontSize: 12.5, fontWeight: 600, color: "#334155" }}>{label}</label>
+                <label style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-secondary)" }}>{label}</label>
                 <input
                   type="date"
                   className="input input-sm mono"
@@ -841,7 +841,7 @@ export default function VesselEditor({ vesselId }: { vesselId?: number }) {
                         onChange={(e) => setField(alKey, Number(e.target.value) as never)}
                       />
                     </td>
-                    <td className="right mono" style={{ fontWeight: 700, color: "var(--bg-navy)" }}>
+                    <td className="right mono" style={{ fontWeight: 700, color: "var(--text-primary)" }}>
                       {(ad + al).toLocaleString("id-ID")}
                     </td>
                   </tr>

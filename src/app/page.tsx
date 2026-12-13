@@ -129,7 +129,7 @@ function DashboardContent() {
             Dashboard Operasional RENDAL — {monthLabel} {year}
           </h1>
           <p>
-            Analitik real-time dari <strong className="mono">{report.vessels.length}</strong> kapal realisasi bulan ini dengan peta kade dermaga, grafik standar Excel, &amp; monitor Near-Miss PT IKT Tbk.
+            Analitik real-time dari <strong className="mono">{report.vessels.length}</strong> kapal realisasi bulan ini dengan banner terminal IPCC, grafik standar Excel, &amp; monitor Near-Miss PT IKT Tbk.
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -250,10 +250,10 @@ function DashboardContent() {
       {totals.count === 0 ? (
         <div className="card">
           <div className="card-body" style={{ textAlign: "center", padding: 48 }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: "#0f2942" }}>
+            <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text-primary)" }}>
               Belum ada realisasi kapal untuk {activeTab === "ALL" ? `${monthLabel} ${year}` : `${activeTab} pada ${monthLabel} ${year}`}
             </div>
-            <p style={{ color: "#64748b", marginTop: 6, marginBottom: 16 }}>
+            <p style={{ color: "var(--text-muted)", marginTop: 6, marginBottom: 16 }}>
               Tambahkan data kunjungan kapal untuk mulai melihat grafik kinerja otomatis.
             </p>
             {canEditVessels && (
@@ -307,11 +307,20 @@ function DashboardContent() {
               <div className="card-body" style={{ height: 260 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={dailyChartData} margin={{ top: 8, right: 12, left: -16, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                    <XAxis dataKey="day" tick={{ fontSize: 11, fill: "#475569" }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#475569" }} />
-                    <Tooltip />
-                    <Bar dataKey="Kapal" fill="#0f2942" radius={[3, 3, 0, 0]} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                    <XAxis dataKey="day" tick={{ fontSize: 11, fill: "var(--text-muted)" }} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--text-muted)" }} />
+                    <Tooltip
+                      contentStyle={{
+                        background: "var(--bg-surface)",
+                        border: "1px solid var(--border-strong)",
+                        borderRadius: 10,
+                        color: "var(--text-primary)",
+                        fontSize: 12,
+                      }}
+                      cursor={{ fill: "rgba(56, 189, 248, 0.1)" }}
+                    />
+                    <Bar dataKey="Kapal" fill="var(--nx-bar1)" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -327,7 +336,7 @@ function DashboardContent() {
               <div className="card-body">
                 <div className="grid-2" style={{ gap: 16 }}>
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "#0f2942", marginBottom: 8 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", marginBottom: 8 }}>
                       STATUS SANDAR
                     </div>
                     <table className="data-table">
@@ -344,14 +353,14 @@ function DashboardContent() {
                     </table>
                   </div>
                   <div>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: "#0f2942", marginBottom: 8 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--text-primary)", marginBottom: 8 }}>
                       STATUS TOLAK
                     </div>
                     <table className="data-table">
                       <tbody>
                         {tolakChartData.length === 0 ? (
                           <tr>
-                            <td style={{ color: "#64748b" }}>Belum ada data</td>
+                            <td style={{ color: "var(--text-muted)" }}>Belum ada data</td>
                           </tr>
                         ) : (
                           tolakChartData.map((row) => (
@@ -384,12 +393,13 @@ function DashboardContent() {
                         key={w.week}
                         style={{
                           background: "var(--bg-subtle)",
+                          border: "1px solid var(--border)",
                           padding: "6px 10px",
                           borderRadius: 6,
                           fontSize: 11.5,
                         }}
                       >
-                        <span style={{ color: "#475569" }}>{w.label}:</span>{" "}
+                        <span style={{ color: "var(--text-muted)" }}>{w.label}:</span>{" "}
                         <strong className="mono">{w.count} kapal</strong>
                       </div>
                     ))}
@@ -492,7 +502,7 @@ function DashboardContent() {
 
 export default function DashboardPage() {
   return (
-    <AppShell title="Dashboard & 3D Digital Twin">
+    <AppShell title="Dashboard Operasional RENDAL">
       <DashboardContent />
     </AppShell>
   );

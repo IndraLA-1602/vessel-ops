@@ -160,7 +160,7 @@ function VesselsListContent() {
                     <td>
                       <Link
                         href={`/vessels/${v.id}`}
-                        style={{ fontWeight: 700, color: "var(--bg-navy)", display: "block" }}
+                        style={{ fontWeight: 700, color: "var(--text-primary)", display: "block" }}
                       >
                         {v.vessel_name}
                       </Link>

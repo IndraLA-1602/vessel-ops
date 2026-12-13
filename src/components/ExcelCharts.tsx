@@ -48,7 +48,7 @@ export function ExcelKegiatanChart({ items, title }: { items: KegiatanItem[]; ti
 
   return (
     <div className="excel-chart-stage" style={{ position: "relative" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: Math.min(W, 680), height: "auto", display: "block" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: Math.min(W, 560), height: "auto", display: "block" }}>
         <defs>
           <linearGradient id="nxGBar1" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="var(--nx-bar1)" />
@@ -152,8 +152,8 @@ export function ExcelLineChart({
   const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
   if (!items.length) return <div style={{ color: "var(--text-muted)", padding: 32, textAlign: "center" }}>Belum ada data.</div>;
 
-  const colW = Math.max(106, Math.min(150, Math.floor(640 / items.length)));
-  const padL = 64, padR = 110, padT = 64, plotH = 205, padB = 56;
+  const colW = Math.max(76, Math.min(115, Math.floor(500 / items.length)));
+  const padL = 52, padR = 88, padT = 60, plotH = 200, padB = 54;
   const plotW = items.length * colW;
   const W = padL + plotW + padR;
   const H = padT + plotH + padB;
@@ -188,7 +188,7 @@ export function ExcelLineChart({
 
   return (
     <div className="excel-chart-stage" style={{ position: "relative" }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: Math.min(W, 540), height: "auto", display: "block" }}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", minWidth: Math.min(W, 380), height: "auto", display: "block" }}>
         <defs>
           <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={lineColor} stopOpacity="0.32" />

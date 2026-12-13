@@ -541,9 +541,9 @@ function PptGeneratorContent() {
                   <span style={{ width: 1, height: 20, background: "#cbd5e1" }} />
                   <div style={{ minWidth: 74, display: "flex", justifyContent: "center" }}>
                     {logoPelindoData ? (
-                      <img src={logoPelindoData} alt="Logo Pelindo" style={{ height: 26, maxWidth: 100, objectFit: "contain" }} />
+                      <img src={logoPelindoData} alt="Logo Pelindo" style={{ height: 26, maxWidth: 110, objectFit: "contain" }} />
                     ) : (
-                      <span style={{ color: "#0284c7" }}>PELINDO</span>
+                      <img src="/images/pelindo-ipcc-logo.png" alt="Pelindo Multi Terminal — IPCC" style={{ height: 26, maxWidth: 115, objectFit: "contain" }} />
                     )}
                   </div>
                 </div>
@@ -562,9 +562,21 @@ function PptGeneratorContent() {
                       {monthLabel} {year}
                     </div>
                   </div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 24 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: pt.subTextHex }}>©RenDal_IKT</span>
-                    {shipImageData && <img src={shipImageData} alt="Ship" style={{ height: 72, objectFit: "contain", borderRadius: 8 }} />}
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 24, gap: 12 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: pt.subTextHex }}>©RenDal_IKT • PT Indonesia Kendaraan Terminal Tbk</span>
+                    {shipImageData ? (
+                      <img src={shipImageData} alt="Ship" style={{ height: 76, objectFit: "contain", borderRadius: 8 }} />
+                    ) : (
+                      <svg viewBox="0 0 240 76" style={{ width: 175, height: 56, opacity: 0.92 }} aria-hidden="true">
+                        <path d="M18 52 L222 52 L206 66 L32 66 Z" fill={pt.darkRowHex} />
+                        <path d="M28 52 L28 24 L196 24 L212 52 Z" fill={pt.pillHex} />
+                        <rect x="44" y="12" width="46" height="12" rx="2" fill="#FFFFFF" opacity="0.92" />
+                        <rect x="172" y="10" width="14" height="14" rx="2" fill={pt.hiHex} />
+                        <line x1="42" y1="34" x2="188" y2="34" stroke="#FFFFFF" strokeWidth="2" opacity="0.45" />
+                        <line x1="42" y1="43" x2="196" y2="43" stroke="#FFFFFF" strokeWidth="2" opacity="0.35" />
+                        <path d="M8 68 Q60 62 120 68 T232 68" fill="none" stroke="#FFFFFF" strokeWidth="2.5" opacity="0.55" />
+                      </svg>
+                    )}
                   </div>
                 </div>
               )}

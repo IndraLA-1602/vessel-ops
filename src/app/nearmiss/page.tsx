@@ -431,7 +431,7 @@ function NearMissContent() {
             ) : (
               <>
                 <div style={{ overflowX: "auto", paddingBottom: 10 }}>
-                  <div style={{ minWidth: 960, padding: "4px 6px" }}>
+                  <div style={{ minWidth: 820, padding: "4px 6px" }}>
                     {/* TOP MILESTONE ARROWS */}
                     <div
                       style={{
@@ -457,6 +457,7 @@ function NearMissContent() {
                                 borderRadius: 10,
                                 border: `1px solid ${b.constraints > 0 ? "rgba(225,29,72,0.5)" : "var(--border)"}`,
                                 background: selectedMonth === b.mNum ? "rgba(2,132,199,0.14)" : "var(--bg-subtle)",
+                                color: "var(--text-primary)",
                                 cursor: "pointer",
                                 fontSize: 12,
                               }}
@@ -653,24 +654,25 @@ function NearMissContent() {
                               borderRadius: 12,
                               border: `1px solid ${hasC ? "rgba(225,29,72,0.45)" : "var(--border)"}`,
                               background: "var(--bg-subtle)",
+                              color: "var(--text-primary)",
                               cursor: "pointer",
                             }}
                           >
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                                 <span className="badge badge-info">{MONTH_NAMES_ID[(n.period_month || 1) - 1]}</span>
-                                <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: "var(--muted)" }}>{n.reported_date}</span>
+                                <span className="mono" style={{ fontSize: 12, fontWeight: 700, color: "var(--text-muted)" }}>{n.reported_date}</span>
                                 <span className="badge badge-info mono">{n.code}</span>
-                                <strong style={{ fontSize: 14 }}>{n.vessel_name}</strong>
-                                <span style={{ fontSize: 12, color: "var(--muted)" }}>V.{n.voyage}</span>
-                                <span style={{ fontSize: 12, padding: "2px 8px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--card-bg)" }}>{n.category}</span>
+                                <strong style={{ fontSize: 14, color: "var(--text-primary)" }}>{n.vessel_name}</strong>
+                                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>V.{n.voyage}</span>
+                                <span style={{ fontSize: 12, padding: "2px 8px", borderRadius: 6, border: "1px solid var(--border)", background: "var(--bg-surface)", color: "var(--text-secondary)" }}>{n.category}</span>
                               </div>
                               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                                 <StatusPill status={n.status} />
-                                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--accent, #0284c7)" }}>Detail →</span>
+                                <span style={{ fontSize: 12, fontWeight: 700, color: "var(--accent, #38bdf8)" }}>Detail →</span>
                               </div>
                             </div>
-                            <p style={{ margin: "8px 0 10px", fontSize: 13, color: "var(--muted)", lineHeight: 1.5 }}>{n.description}</p>
+                            <p style={{ margin: "8px 0 10px", fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5 }}>{n.description}</p>
                             <div style={{ paddingTop: 8, borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                               <StageMiniBar stage={stage} />
                               {hasC ? (
