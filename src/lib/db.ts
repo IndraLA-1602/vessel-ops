@@ -7,6 +7,8 @@ import {
   MasterActivity,
   MasterStatus,
   MasterVessel,
+  MeetingMinutesInput,
+  MeetingMinutesRecord,
   NearMissInput,
   NearMissRecord,
   NearMissTimelineEvent,
@@ -228,6 +230,29 @@ function initSchema(db: Database.Database) {
     );
 
     CREATE INDEX IF NOT EXISTS idx_near_misses_period ON near_misses(period_year, period_month);
+
+    CREATE TABLE IF NOT EXISTS meeting_minutes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      review_year INTEGER NOT NULL,
+      review_month INTEGER NOT NULL,
+      shipping_line TEXT NOT NULL DEFAULT 'NYK LINE',
+      company_name TEXT NOT NULL DEFAULT 'NYK Line Indonesia',
+      title TEXT NOT NULL,
+      meeting_date TEXT NOT NULL DEFAULT '',
+      meeting_day_label TEXT NOT NULL DEFAULT '',
+      start_time TEXT NOT NULL DEFAULT '',
+      end_time TEXT NOT NULL DEFAULT '',
+      location TEXT NOT NULL DEFAULT '',
+      discussion_topic TEXT NOT NULL DEFAULT '',
+      attendees_json TEXT NOT NULL DEFAULT '[]',
+      sections_json TEXT NOT NULL DEFAULT '[]',
+      doc_photos_json TEXT NOT NULL DEFAULT '[]',
+      attachment_photos_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'FINAL',
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_meeting_minutes_period ON meeting_minutes(review_year, review_month);
   `);
 
   // Safe migration for existing SQLite databases created before Track & Trace columns existed
@@ -473,6 +498,7 @@ function seedIfEmpty(db: Database.Database) {
   }
 
   seedNearMissesIfEmpty(db);
+  seedMeetingMinutesIfEmpty(db);
 
   const mvCount = (db.prepare("SELECT COUNT(*) as c FROM master_vessels").get() as { c: number }).c;
   if (mvCount > 0 || !fs.existsSync(SEED_PATH)) return;
@@ -1013,5 +1039,347 @@ export function updateNearMiss(id: number, patch: Partial<NearMissInput>): NearM
 export function deleteNearMiss(id: number): void {
   const db = getDb();
   db.prepare("DELETE FROM near_misses WHERE id = ?").run(id);
+}
+
+// =========================================================================
+// MEETING MINUTES (NOTULENSI / SUMMARY MEETING) CRUD & SEED
+// =========================================================================
+
+function seedMeetingMinutesIfEmpty(db: Database.Database) {
+  const cnt = (db.prepare("SELECT COUNT(*) as c FROM meeting_minutes").get() as { c: number }).c;
+  if (cnt > 0) return;
+
+  const sample: MeetingMinutesInput = {
+    review_year: 2026,
+    review_month: 11,
+    shipping_line: "NYK LINE",
+    company_name: "NYK Line Indonesia",
+    title: "Shipping Line Performance Review NYK Line Indonesia for November 2026",
+    meeting_date: "2026-12-09",
+    meeting_day_label: "Rabu, 09 Desember 2026",
+    start_time: "14:10 WIB",
+    end_time: "16:10 WIB",
+    location: "Limousin Meeting Room, Branch Jakarta",
+    discussion_topic: "Shipping Line Performance Review NYK Line Indonesia for November 2026",
+    status: "FINAL",
+    attendees: [
+      { nama: "Agus Edi Santoso", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Branch Manager Jakarta" },
+      { nama: "Dimas Cahyo Purdinanto", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "DBM Perencanaan dan Pengendalian" },
+      { nama: "Taufik Ismail", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Koord. Operasi Internasional" },
+      { nama: "Reza Maulana", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Koord. Group C Rendal" },
+      { nama: "Ebta Praga Hidayat", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Planner" },
+      { nama: "Indra Lutfi Anando", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Staff Planner" },
+      { nama: "Ameliya", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Internship" },
+      { nama: "Dedy Chandra", perwakilan: "PT NYK Line Indonesia", jabatan: "Operasional" },
+      { nama: "Bambang S.", perwakilan: "PT NYK Line Indonesia", jabatan: "Operasional" },
+      { nama: "Igleysias", perwakilan: "PT NYK Line Indonesia", jabatan: "Operasional" },
+      { nama: "Denis V.", perwakilan: "PT NYK Line Indonesia", jabatan: "Operasional" },
+      { nama: "Patrick S.", perwakilan: "PT NYK Line Indonesia", jabatan: "" },
+    ],
+    sections: [
+      {
+        title: "Evaluasi Kinerja Operasional (November 2026)",
+        kind: "eval",
+        items: [
+          {
+            heading: "Aktivitas Kapal dan BOR",
+            body: "Capaian November 2026 Total 20 kapal di IKT (NYK: 7 kapal), BOR di angka 58% (di bawah standar KSOP 70%). Kapal lain: K-Line (4), MOL (4), ECL (2), Glovis (1), dan others (2).",
+          },
+          {
+            heading: "Ketepatan Waktu (Punctuality)",
+            body: "Capaian November 2026 6 dari 7 kapal NYK on schedule, Neptune Leader mengalami delay (17 Nov 07.00 ke 18.00) akibat keterlambatan operasional di pelabuhan sebelumnya, berdampak pada penyesuaian ETA Dream Diamond ke 18 Nov.",
+          },
+          {
+            heading: "Trafik & Market Share",
+            body: "Capaian November 2026 18.965 unit (~50% dari total 38.258 unit IKT), Muatan tertinggi: Canopus Leader (3.974 unit). Bongkaran tertinggi: 1.212 unit. Produksi turun 28% YoY (Nov 2025: 24.268 unit) dan turun 13% MoM (Okt 2026: 21.346 unit).",
+          },
+          {
+            heading: "Loading Rate (USH) & ETBT",
+            body: "Capaian November 2026 Peony Leader 159 USH; Dream Diamond 124 unit/jam; ETBT mayoritas >40%, Target USH KSOP 143 (SLA PBM/BKJ 150). Peony Leader terpengaruh bongkaran MAFI (207 unit), Dream Diamond dominan alat berat & MAFI. Target ETBT KSOP 70% dinilai sulit dicapai karena mengacu pada standar peti kemas.",
+          },
+          {
+            heading: "Realisasi YOR",
+            body: "Capaian November 2026 Realisasi 35.144 unit (dari rencana 38.328 unit), Puncak YOR mencapai 88% di akhir bulan (standar KSOP 65%), namun tidak menghambat jadwal keberangkatan kapal.",
+          },
+        ],
+      },
+      {
+        title: "Proyeksi & Mitigasi Operasional Desember 2026 (Periode Nataru)",
+        kind: "projection",
+        items: [
+          {
+            heading: "Tantangan Truck Ban & Lonjakan YOR",
+            body: "Pembatasan operasional truk (truck ban) diprediksi berlaku penuh (full day tanpa window time) mulai 18 Desember 2026 hingga 9 Januari 2027. Dengan rencana kargo 34.641 unit, YOR diperkirakan mulai menanjak pada 17–18 Desember dan mencapai puncaknya pada 19–20 Desember hingga 103% (serta dibahas potensi risiko lonjakan lebih tinggi apabila pengiriman tertahan atau dimajukan).",
+          },
+          {
+            heading: "Upaya Diskresi Maker",
+            body: "ADM (Daihatsu) dan TAM tengah mengajukan diskresi rute melalui JORR 2 (Cibitung–Cilincing) agar pengiriman tetap berjalan dan kargo tidak menumpuk di terminal. Sementara itu, data pengiriman pasti dari TMMIN masih ditunggu karena terdapat selisih dengan data shipment.",
+          },
+          {
+            heading: "Pemanfaatan Area Domestik",
+            body: "Pengiriman maker besar untuk kargo domestik diperkirakan tutup pada 15 Desember. Area domestik (kapasitas ±3.900 unit) disiapkan sebagai opsi mitigasi/diskresi untuk menampung kargo ekspor apabila lapangan internasional penuh.",
+          },
+          {
+            heading: "Kargo Long Stay (Potensi BTD)",
+            body: "Terdapat unit impor yang sudah menginap 24 hari (6 hari lagi mencapai batas 30 hari / potensi Barang Tidak Dikuasai oleh Bea Cukai). Pemilik barang sudah diperingatkan dan unit ditargetkan mulai keluar paling lambat Jumat minggu berjalan.",
+          },
+          {
+            heading: "Isu Pencatatan ETA & Keamanan Kapal",
+            body: "Beberapa master kapal baru memilih menunggu di luar sebelum masuk ke pilot station karena alasan keamanan, sehingga tercatat seolah-olah delay. IKT tetap mengacu pada data PKK dan hasil rapat kapal sebagai standar pelaporan.",
+          },
+        ],
+      },
+      {
+        title: "Temuan Lapangan (Findings) & Kondisi Fasilitas",
+        kind: "findings",
+        items: [
+          {
+            heading: "Keselamatan Shuttle Driver (Contraflow)",
+            body: "Ditemukan pengemudi shuttle melawan arus di area lapangan. IKT telah melaksanakan kegiatan Yokoten (pengarahan ulang) untuk Personil Operasi Grup A dan akan melanjutkannya ke Grup B dan C.",
+          },
+          {
+            heading: "Kepatuhan Rute Shuttle Kargo Dorong",
+            body: "Shuttle dari tim eksternal/lain kedapatan tidak mengikuti rute yang berlaku sehingga memerlukan pemantauan lebih ketat.",
+          },
+          {
+            heading: "Kondisi Permukaan Lapangan",
+            body: "Area belakang menuju lapangan F terpantau bergelombang/rawan ambles saat mobilisasi kargo berdimensi atau bertonase besar, yang berisiko membuat lashing kendor.",
+          },
+          {
+            heading: "Ruang Gerak Sempit",
+            body: "Area stuffing yang penuh menyebabkan aktivitas mepet ke jalan dan tiang/kabel.",
+          },
+          {
+            heading: "Drainase & Genangan Air",
+            body: "Terjadi genangan air cukup dalam selama 1–2 jam saat hujan di area depan/samping gedung akibat saluran drainase kecil tidak optimal; perlu pembersihan segera, opsi penyedotan, dan perbaikan jangka panjang.",
+          },
+          {
+            heading: "Pencahayaan & Keamanan Area",
+            body: "Penerangan di samping/belakang gedung sangat kurang sehingga perlu penambahan lampu. Selain itu, ditemukan banyak anjing liar di area lapangan (diduga masuk dari area domestik).",
+          },
+        ],
+      },
+      {
+        title: "Evaluasi Koordinasi Stevedoring vs Cargodoring",
+        kind: "coordination",
+        items: [
+          {
+            heading: "Perbedaan Pemahaman Ruang Lingkup",
+            body: "Terdapat ketidaksinkronan antara pihak pelayaran, IKT, dan PBM (BKJ vs APS). Pelayaran menganggap stevedoring hanya dari kapal ke rampdoor/dermaga, sedangkan perjanjian IKT dengan mitra PBM menetapkan ruang lingkup hingga lapangan penumpukan (last point of rest).",
+          },
+          {
+            heading: "Celah Informasi & Tanggung Jawab",
+            body: "Pada praktiknya (contoh kasus kargo Wuling/Geely melalui logistik ECL yang menunjuk APS), serah terima antara dua PBM di sisi dermaga sering tidak terlaporkan ke shipping line maupun operasional terminal. Kondisi ini mengaburkan penanggung jawab apabila terjadi insiden dan menghambat pelacakan dokumen serta posisi kargo.",
+          },
+          {
+            heading: "Rencana Perbaikan",
+            body: "IKT akan meninjau ulang perjanjian (agreement) terkait kewenangan penunjukan PBM oleh pihak logistik (ECL) dan mempertegas batas tanggung jawab. Selain itu, sistem announcement sedang dikembangkan agar wajib mencantumkan pihak cargodoring yang ditunjuk.",
+          },
+        ],
+      },
+      {
+        title: "Rencana Tindak Lanjut (Action Items)",
+        kind: "action",
+        items: [
+          {
+            heading: "Keselamatan Driver",
+            body: "Rencana tindak lanjut: Melanjutkan sosialisasi (Yokoten) larangan contraflow untuk driver Grup B dan C.",
+            pic: "Divisi Operasi & HSSE PT IKT Tbk",
+            deadline: "2026-12-20",
+            status: "IN PROGRESS",
+          },
+          {
+            heading: "Koordinasi Muatan",
+            body: "Rencana tindak lanjut: Menjadikan Pre-Ops Meeting sebagai agenda rutin untuk memetakan kesiapan kargo dan dokumen sebelum pemuatan, serta mengantisipasi double calling.",
+            pic: "Tim RENDAL & PT NYK Line Indonesia",
+            deadline: "2026-12-18",
+            status: "IN PROGRESS",
+          },
+          {
+            heading: "Pemantauan YOR & Nataru",
+            body: "Rencana tindak lanjut: Mengumpulkan update jadwal pengiriman maker, memantau perkembangan izin JORR 2, dan menginformasikan kondisi lapangan harian pasca-15 Desember.",
+            pic: "DBM Perencanaan & Pengendalian",
+            deadline: "2026-12-15",
+            status: "IN PROGRESS",
+          },
+          {
+            heading: "Perbaikan Fasilitas",
+            body: "Rencana tindak lanjut: Membuat tabel evaluasi temuan lapangan yang dilengkapi kolom tindak lanjut dan timeline penyelesaian (drainase, pencahayaan, elevasi jalan, dan penanganan anjing liar) untuk ditinjau pada rapat berikutnya.",
+            pic: "Divisi Fasilitas & Pemeliharaan PT IKT Tbk",
+            deadline: "2026-12-30",
+            status: "OPEN",
+          },
+          {
+            heading: "Tata Kelola PBM",
+            body: "Meninjau ulang kontrak stevedoring/cargodoring (BKJ, APS, ECL) serta menerapkan kolom wajib input cargodoring di sistem announcement.",
+            pic: "Manajemen Operasi & Komersial PT IKT Tbk",
+            deadline: "2026-12-31",
+            status: "OPEN",
+          },
+        ],
+      },
+    ],
+    doc_photos: [],
+    attachment_photos: [],
+  };
+
+  db.prepare(`
+    INSERT INTO meeting_minutes (
+      review_year, review_month, shipping_line, company_name, title,
+      meeting_date, meeting_day_label, start_time, end_time, location,
+      discussion_topic, attendees_json, sections_json, doc_photos_json,
+      attachment_photos_json, status
+    ) VALUES (
+      @review_year, @review_month, @shipping_line, @company_name, @title,
+      @meeting_date, @meeting_day_label, @start_time, @end_time, @location,
+      @discussion_topic, @attendees_json, @sections_json, @doc_photos_json,
+      @attachment_photos_json, @status
+    )
+  `).run({
+    ...sample,
+    attendees_json: JSON.stringify(sample.attendees),
+    sections_json: JSON.stringify(sample.sections),
+    doc_photos_json: JSON.stringify(sample.doc_photos),
+    attachment_photos_json: JSON.stringify(sample.attachment_photos),
+  });
+}
+
+function safeJsonParse<T>(raw: unknown, fallback: T): T {
+  try {
+    return JSON.parse(String(raw || "")) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function hydrateMeetingMinutes(row: Record<string, unknown>): MeetingMinutesRecord {
+  return {
+    id: Number(row.id),
+    review_year: Number(row.review_year),
+    review_month: Number(row.review_month),
+    shipping_line: String(row.shipping_line || "NYK LINE"),
+    company_name: String(row.company_name || ""),
+    title: String(row.title || ""),
+    meeting_date: String(row.meeting_date || ""),
+    meeting_day_label: String(row.meeting_day_label || ""),
+    start_time: String(row.start_time || ""),
+    end_time: String(row.end_time || ""),
+    location: String(row.location || ""),
+    discussion_topic: String(row.discussion_topic || ""),
+    attendees: safeJsonParse(row.attendees_json, []),
+    sections: safeJsonParse(row.sections_json, []),
+    doc_photos: safeJsonParse(row.doc_photos_json, []),
+    attachment_photos: safeJsonParse(row.attachment_photos_json, []),
+    status: String(row.status || "FINAL") === "DRAFT" ? "DRAFT" : "FINAL",
+    updated_at: String(row.updated_at || ""),
+  };
+}
+
+export function listMeetingMinutes(year?: number, month?: number): MeetingMinutesRecord[] {
+  const db = getDb();
+  let rows: Record<string, unknown>[];
+  if (year && month) {
+    rows = db
+      .prepare(
+        `SELECT * FROM meeting_minutes
+         WHERE review_year = ? AND review_month = ?
+         ORDER BY meeting_date DESC, id DESC`
+      )
+      .all(year, month) as Record<string, unknown>[];
+  } else if (year) {
+    rows = db
+      .prepare(
+        `SELECT * FROM meeting_minutes
+         WHERE review_year = ?
+         ORDER BY review_month DESC, meeting_date DESC, id DESC`
+      )
+      .all(year) as Record<string, unknown>[];
+  } else {
+    rows = db
+      .prepare(
+        `SELECT * FROM meeting_minutes
+         ORDER BY review_year DESC, review_month DESC, meeting_date DESC, id DESC`
+      )
+      .all() as Record<string, unknown>[];
+  }
+  return rows.map(hydrateMeetingMinutes);
+}
+
+export function getMeetingMinutesById(id: number): MeetingMinutesRecord | null {
+  const db = getDb();
+  const row = db.prepare("SELECT * FROM meeting_minutes WHERE id = ?").get(id) as
+    | Record<string, unknown>
+    | undefined;
+  return row ? hydrateMeetingMinutes(row) : null;
+}
+
+export function createMeetingMinutes(input: MeetingMinutesInput): MeetingMinutesRecord {
+  const db = getDb();
+  const info = db
+    .prepare(`
+      INSERT INTO meeting_minutes (
+        review_year, review_month, shipping_line, company_name, title,
+        meeting_date, meeting_day_label, start_time, end_time, location,
+        discussion_topic, attendees_json, sections_json, doc_photos_json,
+        attachment_photos_json, status
+      ) VALUES (
+        @review_year, @review_month, @shipping_line, @company_name, @title,
+        @meeting_date, @meeting_day_label, @start_time, @end_time, @location,
+        @discussion_topic, @attendees_json, @sections_json, @doc_photos_json,
+        @attachment_photos_json, @status
+      )
+    `)
+    .run({
+      ...input,
+      attendees_json: JSON.stringify(input.attendees || []),
+      sections_json: JSON.stringify(input.sections || []),
+      doc_photos_json: JSON.stringify(input.doc_photos || []),
+      attachment_photos_json: JSON.stringify(input.attachment_photos || []),
+    });
+  return getMeetingMinutesById(Number(info.lastInsertRowid))!;
+}
+
+export function updateMeetingMinutes(
+  id: number,
+  patch: Partial<MeetingMinutesInput>
+): MeetingMinutesRecord | null {
+  const existing = getMeetingMinutesById(id);
+  if (!existing) return null;
+  const merged: MeetingMinutesInput = {
+    ...existing,
+    ...patch,
+    attendees: patch.attendees ?? existing.attendees,
+    sections: patch.sections ?? existing.sections,
+    doc_photos: patch.doc_photos ?? existing.doc_photos,
+    attachment_photos: patch.attachment_photos ?? existing.attachment_photos,
+  };
+  const db = getDb();
+  db.prepare(`
+    UPDATE meeting_minutes SET
+      review_year = @review_year, review_month = @review_month,
+      shipping_line = @shipping_line, company_name = @company_name,
+      title = @title, meeting_date = @meeting_date,
+      meeting_day_label = @meeting_day_label, start_time = @start_time,
+      end_time = @end_time, location = @location,
+      discussion_topic = @discussion_topic,
+      attendees_json = @attendees_json, sections_json = @sections_json,
+      doc_photos_json = @doc_photos_json,
+      attachment_photos_json = @attachment_photos_json,
+      status = @status, updated_at = datetime('now')
+    WHERE id = @id
+  `).run({
+    ...merged,
+    id,
+    attendees_json: JSON.stringify(merged.attendees || []),
+    sections_json: JSON.stringify(merged.sections || []),
+    doc_photos_json: JSON.stringify(merged.doc_photos || []),
+    attachment_photos_json: JSON.stringify(merged.attachment_photos || []),
+  });
+  return getMeetingMinutesById(id);
+}
+
+export function deleteMeetingMinutes(id: number): void {
+  const db = getDb();
+  db.prepare("DELETE FROM meeting_minutes WHERE id = ?").run(id);
 }
 

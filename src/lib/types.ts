@@ -323,3 +323,62 @@ export const IKT_DIVISIONS = [
   "Divisi Perencanaan & Pengendalian (RENDAL) PT IKT Tbk",
 ] as const;
 
+export interface MeetingAttendee {
+  nama: string;
+  perwakilan: string;
+  jabatan: string;
+}
+
+export interface MeetingSubItem {
+  heading: string;
+  body: string;
+  pic?: string;
+  deadline?: string;
+  status?: "OPEN" | "IN PROGRESS" | "DONE";
+}
+
+export interface MeetingSection {
+  title: string;
+  kind?: "eval" | "projection" | "findings" | "coordination" | "action" | "custom";
+  items: MeetingSubItem[];
+}
+
+export interface MeetingPhoto {
+  caption: string;
+  data: string;
+}
+
+export interface MeetingMinutesInput {
+  review_year: number;
+  review_month: number;
+  shipping_line: string;
+  company_name: string;
+  title: string;
+  meeting_date: string;
+  meeting_day_label: string;
+  start_time: string;
+  end_time: string;
+  location: string;
+  discussion_topic: string;
+  attendees: MeetingAttendee[];
+  sections: MeetingSection[];
+  doc_photos: MeetingPhoto[];
+  attachment_photos: MeetingPhoto[];
+  status: "DRAFT" | "FINAL";
+}
+
+export interface MeetingMinutesRecord extends MeetingMinutesInput {
+  id: number;
+  updated_at: string;
+}
+
+export const DEFAULT_IKT_ATTENDEES: MeetingAttendee[] = [
+  { nama: "Agus Edi Santoso", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Branch Manager Jakarta" },
+  { nama: "Dimas Cahyo Purdinanto", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "DBM Perencanaan dan Pengendalian" },
+  { nama: "Taufik Ismail", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Koord. Operasi Internasional" },
+  { nama: "Reza Maulana", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Koord. Group C Rendal" },
+  { nama: "Ebta Praga Hidayat", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Planner" },
+  { nama: "Indra Lutfi Anando", perwakilan: "PT Indonesia Kendaraan Terminal Tbk.", jabatan: "Staff Planner" },
+];
+
+

@@ -7,6 +7,7 @@ import {
   BarChart3,
   Database,
   FileSpreadsheet,
+  FileText,
   Layers,
   LogOut,
   Menu,
@@ -56,6 +57,7 @@ const NAV_ITEMS = [
   { href: "/summary", label: "Rekap Summary", icon: Table2 },
   { href: "/pelayaran", label: "Per Pelayaran", icon: Layers },
   { href: "/ppt", label: "Studio PPT", icon: Presentation },
+  { href: "/notulensi", label: "Notulensi Rapat", icon: FileText },
   { href: "/master", label: "Master Data", icon: Database },
 ];
 

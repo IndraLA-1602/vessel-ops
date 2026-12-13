@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Presentation, ShieldAlert, Ship } from "lucide-react";
+import { FileText, Presentation, ShieldAlert, Ship } from "lucide-react";
 import AnimatedMaritimeBanner from "@/components/AnimatedMaritimeBanner";
 import { apiFetch } from "@/lib/client-auth";
 import { MONTH_NAMES_ID, NearMissRecord, VesselCallWithKPI } from "@/lib/types";
@@ -139,6 +139,13 @@ export default function BerthOpsCenter({
               style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.22)", color: "#FFFFFF" }}
             >
               <Presentation size={14} /> Studio PPT
+            </Link>
+            <Link
+              href="/notulensi"
+              className="btn btn-sm"
+              style={{ background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.22)", color: "#FFFFFF" }}
+            >
+              <FileText size={14} /> Notulensi Rapat
             </Link>
           </div>
         </div>
